@@ -1,0 +1,65 @@
+# Dependencies and generated frontend files
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/pail
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
+/vendor
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+/auth.json
+/storage/*.key
+
+# Logs, caches, and test reports
+*.log
+/.phpactor.json
+/.phpstan.cache
+/.phpstan-cache
+/.phpunit.cache
+/.phpunit.result.cache
+/coverage
+/.nyc_output
+*.tsbuildinfo
+/database/*.sqlite
+/database/*.sqlite-*
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+Homestead.json
+Homestead.yaml
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+
+# Local agent and tool configuration
+/.agents
+/.amp
+/.claude
+/.codex
+/.cursor
+/.factory
+/.grok
+/.junie
+/.kiro
+/.pi
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/boost.json
+/opencode.json
+/opencode.jsonc
