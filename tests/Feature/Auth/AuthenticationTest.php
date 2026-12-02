@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
@@ -18,8 +19,12 @@ test('users can authenticate using the login screen', function () {
         'password' => 'password',
     ]);
 
-    $this->assertAuthenticated();
+    $this->assertAuthenticatedAs($user);
     $response->assertRedirect(route('dashboard', absolute: false));
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('Dashboard'));
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -45,12 +50,29 @@ test('users with two factor enabled are redirected to two factor challenge', fun
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
-    $this->post(route('login.store'), [
+    $response = $this->from(route('login'))->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'wrong-password',
     ]);
 
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors(['email' => __('auth.failed')]);
     $this->assertGuest();
+
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+});
+
+test('unknown accounts cannot authenticate', function () {
+    $response = $this->from(route('login'))->post(route('login.store'), [
+        'email' => 'unknown@example.com',
+        'password' => 'password',
+    ]);
+
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors(['email' => __('auth.failed')]);
+    $this->assertGuest();
+
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
 });
 
 test('users can logout', function () {
@@ -61,6 +83,8 @@ test('users can logout', function () {
     $response->assertRedirect(route('home'));
 
     $this->assertGuest();
+
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
 });
 
 test('users are rate limited', function () {
