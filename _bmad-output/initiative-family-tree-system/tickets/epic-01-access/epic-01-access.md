@@ -3,8 +3,8 @@ type: "epic"
 title: "E01 — Доступ да даследчага праекта"
 parent: "initiative-family-tree-system"
 covers: ["R1"]
-sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/tickets/epic-access/e01-preparation-and-handoffs.md"]
-companions: ["_bmad-output/initiative-family-tree-system/tickets/epic-access/e01-preparation-and-handoffs.md"]
+sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md"]
+companions: ["_bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md"]
 after: []
 refined: true
 risk: "medium"
@@ -48,7 +48,7 @@ E01 забяспечвае INV-1 для ўсіх наступных эпікаў
 
 - parent — _bmad-output/initiative-family-tree-system/initiative-family-tree-system.md (Requirements R1; Constraints C1–C10).
 - prd — _bmad-output/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E01 — Доступ да даследчага праекта; Этапы апрацоўкі; Мэты і паспяховасць).
-- preparation — _bmad-output/initiative-family-tree-system/tickets/epic-access/e01-preparation-and-handoffs.md (ацэнка гатоўнасці і перадачы спецыялістам).
+- preparation — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md (ацэнка гатоўнасці і перадачы спецыялістам).
 
 ## Notes
 

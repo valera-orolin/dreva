@@ -2,10 +2,10 @@
 id: 1
 type: story
 title: "Карыстальніца ўваходзіць у закрыты даследчы праект"
-parent: epic-access
+parent: epic-01-access
 covers: ["R1"]
 sources:
-  - _bmad-output/initiative-family-tree-system/tickets/epic-access/epic-access.md
+  - _bmad-output/initiative-family-tree-system/tickets/epic-01-access/epic-01-access.md
 companions: []
 after: []
 refined: true
@@ -58,8 +58,8 @@ risk: medium
 
 ## References
 
-- parent — _bmad-output/initiative-family-tree-system/tickets/epic-access/epic-access.md (Requirements R1; Constraints C1–C2; Done when).
-- decision — _bmad-output/initiative-family-tree-system/tickets/epic-access/e01-preparation-and-handoffs.md (Рашэнне карыстальніка; Адна гісторыя).
+- parent — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/epic-01-access.md (Requirements R1; Constraints C1–C2; Done when).
+- decision — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md (Рашэнне карыстальніка; Адна гісторыя).
 
 ## Notes
 

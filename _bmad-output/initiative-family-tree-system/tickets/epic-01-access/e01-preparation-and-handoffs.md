@@ -1,13 +1,13 @@
 ---
 title: "Падрыхтоўка E01 — Доступ да даследчага праекта"
-parent: _bmad-output/initiative-family-tree-system/tickets/epic-access/epic-access.md
+parent: _bmad-output/initiative-family-tree-system/tickets/epic-01-access/epic-01-access.md
 sources:
   - _bmad-output/prd-family-tree-system/prd-family-tree-system.md
 ---
 
 # Падрыхтоўка E01 — Доступ да даследчага праекта
 
-Дапаўняе [эпік доступу](epic-access.md). Папярэднія шырокія перадачы спецыялістам адкліканыя; гісторыя рыхтуецца паводле PRD і адказу карыстальніка.
+Дапаўняе [эпік доступу](epic-01-access.md). Папярэднія шырокія перадачы спецыялістам адкліканыя; гісторыя рыхтуецца паводле PRD і адказу карыстальніка.
 
 ## Рашэнне карыстальніка
 

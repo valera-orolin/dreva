@@ -11,4 +11,4 @@ after = []
 hitl = false
 risk = "medium"
 refine = true
-references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-access/epic-access.md (Requirements R1; Constraints C1–C2)", "decision — _bmad-output/initiative-family-tree-system/tickets/epic-access/e01-preparation-and-handoffs.md (Рашэнне карыстальніка)"]
+references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/epic-01-access.md (Requirements R1; Constraints C1–C2)", "decision — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md (Рашэнне карыстальніка)"]
