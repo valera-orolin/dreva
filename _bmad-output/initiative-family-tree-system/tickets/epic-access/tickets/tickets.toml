@@ -1,0 +1,14 @@
+# Падзел E01: адна скразная гісторыя; крытэрыі ўхваленыя карыстальнікам 2026-12-02.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Карыстальніца ўваходзіць у закрыты даследчы праект"
+description = "Карыстальніца ўваходзіць з загадзя створаным у БД запісам і працуе ў адзіным закрытым праекце; публічная рэгістрацыя недаступная."
+verify = "Праверыць уваход, няправільныя даныя, доступ госця, выхад і немагчымасць рэгістрацыі праз экран або прамы запыт."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-access/epic-access.md (Requirements R1; Constraints C1–C2)", "decision — _bmad-output/initiative-family-tree-system/tickets/epic-access/e01-preparation-and-handoffs.md (Рашэнне карыстальніка)"]
