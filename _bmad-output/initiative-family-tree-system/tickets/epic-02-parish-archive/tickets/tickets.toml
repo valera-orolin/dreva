@@ -1,0 +1,31 @@
+# Падзел E02 на дзве гісторыі ўхвалены карыстальніцай 2026-12-02.
+# Поўныя крытэрыі абедзвюх гісторый ухваленыя карыстальніцай 2026-12-03 пасля чатырох удакладненняў і праверкі A1; refine=true/refined=true, распрацоўка не пачатая.
+# R3–R10 падзеленыя па метрычным і рэвізскім патоках; поўны агульны механізм упершыню даказваецца ў гісторыі 1.
+
+
+[[entry]]
+id = 1
+type = "story"
+title = "Карыстальніца вядзе метрычныя кнігі і акты парафіі"
+description = "Карыстальніца вядзе парафіі, адкрывае іх кнігі па гадах і захоўвае па адным акце выбранага тыпу з тэкстам і ўласнай архіўнай спасылкай. Яна праглядае і выпраўляе акты, дадае тэкставыя варыянты і пасля пацвярджэння прыбірае памылковы запіс з рабочага архіва з захаваннем арыгіналаў і гісторыі; створаны агульны механізм выкарыстоўвае наступная гісторыя рэвізскіх двароў."
+verify = "Пасля ўваходу стварыць парафію і ўнікальную кнігу за год; захаваць і адкрыць акты ўсіх трох тыпаў з пустой/няпоўнай датай і citation, адрэдагаваць і дадаць пераклад; праверыць выпраўленне кнігі/тыпу без страты ID і гісторыі, папярэджанне пра ўплыў года/парафіі кнігі, дакладны паўтор, адмову паўторнай кнізе, пацверджанае і адмененае выдаленне, канфлікт/збой без страты захаванага і адмову госцю/непацверджанаму акаўнту. Сведчанні AC1–AC13 — метрычная частка; R1 цалкам, R3–R10 — метрычны паток і агульны механізм."
+covers = ["R1", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"]
+after = ["1.1"]
+hitl = false
+risk = "high"
+refine = true
+references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/epic-02-parish-archive.md (R1–R10, C1–C7, AC1–AC13)", "flow — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#мінімальны-карыстальніцкі-паток", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#захоўванне-і-даследчае-групаванне", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#першапачатковы-тэкст-праўкі-і-збой", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#тэкставая-архіўная-спасылка", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#выдаленне-памылковага-запісу", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#частковыя-даты-і-закрыты-доступ", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#мінімальны-ўваход-будучага-разбору", "examples — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэальныя-прыклады", "dependency — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/tickets/story-project-access.md (уваход і закрыты доступ)"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Карыстальніца вядзе рэвізскія матэрыялы і двары населенага пункта"
+description = "Карыстальніца вядзе населеныя пункты са сувяззю з парафіяй і захоўвае ў іх рэвізскіх матэрыялах па адным поўным двары, у тым ліку выпіскі без года або архіўнай спасылкі. Яна праглядае, выпраўляе і пасля пацвярджэння выдаляе памылковыя двары праз агульны механізм архіва з першай, метрычнай гісторыі, захоўваючы тэксты і гісторыю."
+verify = "Стварыць і выправіць населены пункт адной парафіі, праверыць аднайменныя пункты і забарону выдалення выкарыстаных значэнняў; захаваць двор з усімі людзьмі без года/нумара рэвізіі і citation, дадаць тэкставы варыянт, праўку і citation; праверыць шлях парафія→населены пункт→матэрыял→двор з невядомым годам, выпраўленне матэрыялу без страты ID/гісторыі, забарону выдалення парафіі з кнігамі або пунктамі, дакладны паўтор паміж метрыкай і рэвізіяй, выдаленне з захаваннем тэкстаў, збой і закрытыя прамыя запыты. Па AC11–AC12 сабраць сведчанні абодвух тыпаў крыніц і розных парафій: R2 цалкам, R3–R10 — рэвізская і скразная часткі."
+covers = ["R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"]
+after = [1, "1.1"]
+hitl = false
+risk = "high"
+refine = true
+references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/epic-02-parish-archive.md (R1–R10, C1–C7, AC1–AC13)", "flow — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#мінімальны-карыстальніцкі-паток", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#захоўванне-і-даследчае-групаванне", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#першапачатковы-тэкст-праўкі-і-збой", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#тэкставая-архіўная-спасылка", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#выдаленне-памылковага-запісу", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#частковыя-даты-і-закрыты-доступ", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#мінімальны-ўваход-будучага-разбору", "examples — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэальныя-прыклады", "answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#геаграфічныя-слоўнікі", "answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэвізскія-матэрыялы", "dependency — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/tickets/story-карыстальніца-вядзе-метрычныя-кнігі-і-акты-парафіі.md (агульны механізм з гісторыі 1)"]
+

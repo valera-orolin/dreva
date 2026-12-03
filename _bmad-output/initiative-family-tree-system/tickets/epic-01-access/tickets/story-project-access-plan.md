@@ -3,7 +3,7 @@ title: Closed project access with public registration disabled
 type: feature
 ticket: 1
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: 'bc9bfc49306c6337e9498d79b2eb1febdb15646c'
 route: full
 route_source: auto

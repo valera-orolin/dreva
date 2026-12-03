@@ -1,0 +1,111 @@
+[[rules]]
+id = "solo-agent-policy"
+match = "bmad-agent-*"
+surface = "agent"
+[rules.agent]
+persistent_facts = [
+  "Use the smallest sufficient process for one developer, based on uncertainty, complexity and impact. There is no required tour through roles. Clear changes go directly to implementation; use PM only for unresolved product scope, UX only for unresolved interaction or accessibility decisions, and the architect only for unresolved technical contracts, security or irreversible design choices. Ask a bounded question and reuse the answer.",
+  "Keep one authoritative home per requirement or decision. Link existing tickets, contracts and evidence instead of copying them into new deliverables. Do not create a PRD, UX document, architecture document or retrospective merely to complete a process. Preserve required plan and ticket fields and acceptance criteria.",
+  "Reuse material already read in this session while it remains current. Read additional context only for a dependency, changed source, contradiction or unanswered question. Honor explicit workflow reads and disk checks required for approval or resumption. Repeat tests or review only after relevant changes, failures, stale evidence or a newly identified risk; name the reason.",
+  "Quality gates remain: verify acceptance criteria, add meaningful regression coverage for behavior changes, run affected tests and required repository checks, and inspect security boundaries when affected. High risk includes authorization, sensitive data, destructive migrations, external contracts and irreversible operations. Never reduce declared ticket risk without the authorization required by the workflow."
+]
+
+[[rules]]
+id = "solo-workflow-policy"
+match = ["bmad-build*", "bmad-code-review", "bmad-review", "bmad-facilitate", "bmad-deep-recon", "bmad-qa-generate-e2e-tests", "bmad-project-context", "bmad-ingest", "bmad-retrospective", "bmad-walkthrough", "bmad-advanced-elicitation", "bmad-brainstorming", "bmad-forge-idea", "bmad-party-mode"]
+surface = "workflow"
+[rules.workflow]
+persistent_facts = [
+  "Use the smallest sufficient process for one developer. Bring in PM, UX or the architect only for a named unresolved question in their domain. Reuse existing decisions and link authoritative requirements instead of producing duplicate documents. Keep mandatory plan and ticket fields, acceptance criteria, meaningful regression tests, affected test runs, required repository checks and security verification of affected boundaries.",
+  "Reuse already-read current context. Load additional material only for a dependency, changed source, contradiction or unanswered question. Explicit workflow reads and approval/resumption disk checks still apply. Repeat checks or review only for relevant changes, failures, stale evidence or a new risk, and state the reason. A successful review is allowed to find zero issues."
+]
+
+[[rules]]
+id = "risk-based-build-route"
+match = ["bmad-build", "bmad-build-auto"]
+surface = "workflow"
+[rules.workflow]
+route = "auto"
+review = "auto"
+route_selection = """
+Use the risk and evidence already gathered; do not perform another investigation
+just to choose a route. Choose oneshot for clear low or medium risk work that
+fits existing patterns and can be verified in this session. Choose full for
+high risk, unresolved cross-cutting contracts, foundational decisions that
+later work will copy, or complexity requiring a durable implementation handoff.
+Do not use line count or file count as the deciding threshold. Record the
+choice and its reason. Preserve open-question gates and declared ticket risk.
+"""
+
+[[rules]]
+id = "focused-quick-review"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+surface = "workflow"
+[[rules.workflow.quick_lenses]]
+id = "quick"
+name = "Focused correctness and security review"
+instruction = """
+For a low risk, localized change, inspect {diff_file} in this session in a
+separate review pass. Reuse current context and the acceptance criteria in
+{plan_file} when present; read missing or changed evidence as needed.
+Otherwise launch one independent reviewer with the diff path, plan path and
+verbatim intent: {verbatim_intent}. Give it only the relevant instruction
+and contract paths, and ask it to inspect affected code and callers.
+In either case check acceptance criteria, regressions, important failure
+modes, test coverage and affected security boundaries: authorization,
+validation, sensitive data and destructive operations. Report only findings
+supported by a reachable scenario and location. Zero findings is valid.
+Inspection only: do not run tests, modify code or invoke another skill.
+Return findings to the caller for its standard triage and verification.
+"""
+
+[[rules]]
+id = "evidence-without-finding-quota"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+surface = "workflow"
+[[rules.workflow.thorough_lenses]]
+id = "blind-hunter"
+name = "Independent defect review"
+instruction = """
+Launch a context-free reviewer to inspect the unified diff at {diff_file}
+and the surrounding code needed to establish reachable defects, missing
+safeguards and regressions. Require a location, scenario and supporting
+evidence for every finding. Do not impose a finding quota; zero findings
+is valid. Review by inspection only: no edits, tests, builds, skills or
+further subagents. Return findings as text to the caller.
+"""
+
+[[rules]]
+id = "single-ticket-validation"
+match = "bmad-agent-po"
+surface = "workflow"
+[rules.workflow]
+spec_self_validate = """
+Before presenting a create or update, make one combined check of coherence
+against Spec Law rules 1-6 and 8 and preservation of load-bearing source
+claims. Fix failures without inventing requirements. Keep unconfirmed
+non-product calls as Assumption lines and product, UX or scope gaps as
+Open question lines. Log wrapper-only drops and one combined verdict in
+the existing memlog. Repeat only after a material change or a failed check.
+"""
+board_closure = """
+Closing children does not close their parent. Run the closure check in
+validate.md against the parent's requirements and Done when, and obtain
+the user's completion confirmation. Offer a retrospective only for an
+incident, recurring defect, unresolved acceptance gap, or explicit request.
+"""
+
+[[rules]]
+id = "single-review-output"
+match = "bmad-review"
+surface = "workflow"
+[rules.workflow]
+output_format = "markdown"
+
+[[rules]]
+id = "lean-document-facilitation"
+match = "bmad-facilitate"
+surface = "workflow"
+[rules.workflow]
+mode = "fast"
+view = "never"
