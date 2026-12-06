@@ -45,6 +45,14 @@ class HouseholdController extends Controller
             $this->failed($exception);
         }
 
+        if ($request->boolean('save_and_continue')) {
+            Inertia::flash('nextArchiveRecord', $record->only([
+                'metric_book_id', 'revision_material_id', 'record_kind', 'dates', 'citation',
+            ]));
+
+            return back();
+        }
+
         return to_route('archive.households.show', ['material' => $record->revision_material_id, 'record' => $record]);
     }
 

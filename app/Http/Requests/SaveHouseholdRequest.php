@@ -21,6 +21,7 @@ class SaveHouseholdRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'save_and_continue' => ['sometimes', 'boolean'],
             'revision_material_id' => ['sometimes', 'nullable', 'integer', 'exists:revision_materials,id'],
             'record_kind' => ['sometimes', 'nullable', Rule::in([RecordKind::RevisionHousehold->value])],
             ...$this->archiveRecordRules(true),

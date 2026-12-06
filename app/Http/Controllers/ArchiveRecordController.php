@@ -39,6 +39,14 @@ class ArchiveRecordController extends Controller
             $this->failed($exception);
         }
 
+        if ($request->boolean('save_and_continue')) {
+            Inertia::flash('nextArchiveRecord', $record->only([
+                'metric_book_id', 'revision_material_id', 'record_kind', 'dates', 'citation',
+            ]));
+
+            return back();
+        }
+
         return to_route('archive.books.show', $record->metric_book_id);
     }
 

@@ -21,6 +21,7 @@ class SaveArchiveRecordRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'save_and_continue' => ['sometimes', 'boolean'],
             'metric_book_id' => ['required', 'integer', 'exists:metric_books,id'],
             'record_kind' => ['required', Rule::in([RecordKind::BirthBaptism->value, RecordKind::Marriage->value, RecordKind::DeathBurial->value])],
             ...$this->archiveRecordRules(false),

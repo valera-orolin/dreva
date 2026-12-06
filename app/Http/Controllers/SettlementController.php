@@ -27,7 +27,7 @@ class SettlementController extends Controller
                     $query->whereLike('name_be', $pattern)->orWhereLike('settlement_type', $pattern)->orWhereLike('note', $pattern)
                         ->orWhereRaw("EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(alternative_names, '[]'::jsonb)) AS alternative WHERE alternative->>'name' ILIKE ?)", [$pattern]);
                 }))
-                ->withCount('materials')->orderBy('name_be')->orderBy('id')->paginate(20)->withQueryString(),
+                ->withCount('materials')->orderByRaw('LOWER(name_be) COLLATE "be-x-icu"')->orderBy('id')->paginate(20)->withQueryString(),
             'search' => $search,
         ]);
     }

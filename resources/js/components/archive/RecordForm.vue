@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,6 +39,15 @@ const emit = defineEmits<{
 }>();
 const revisionMode = computed(() => Boolean(props.material && !props.book));
 const uncertain = ref(false);
+const formElement = ref<HTMLFormElement | null>(null);
+type NextRecord = Pick<
+    ArchiveRecord,
+    | 'metric_book_id'
+    | 'revision_material_id'
+    | 'record_kind'
+    | 'dates'
+    | 'citation'
+>;
 type SubmittedLocation = Readonly<{
     kind: 'metric' | 'revision';
     originalParentId: number;
@@ -223,21 +232,66 @@ function submissionTarget() {
             : storeMetric(Number(form.metric_book_id)),
     };
 }
-function submit() {
+function submit(event: Event) {
     if (uncertain.value || form.processing) {
         return;
     }
+    const continueAfterSave =
+        !props.record &&
+        (event as SubmitEvent).submitter?.getAttribute('value') === 'continue';
     form.transform(({ dates, household_number, historical_number, ...data }) =>
         revisionMode.value
-            ? { ...data, household_number }
-            : { ...data, dates, historical_number },
+            ? {
+                  ...data,
+                  household_number,
+                  save_and_continue: continueAfterSave,
+              }
+            : {
+                  ...data,
+                  dates,
+                  historical_number,
+                  save_and_continue: continueAfterSave,
+              },
     );
     const target = submissionTarget();
     if (!target) return;
     submittedLocation.value = Object.freeze(target.location);
     form.submit(target.endpoint, {
         preserveScroll: true,
-        onSuccess: () => emit('saved'),
+        preserveState: true,
+        onSuccess: async (page) => {
+            if (!continueAfterSave) {
+                emit('saved');
+                return;
+            }
+            const nextRecord = page.flash.nextArchiveRecord as
+                | NextRecord
+                | undefined;
+            if (!nextRecord) {
+                form.setError(
+                    'citation',
+                    'Не атрыманы звесткі для наступнага запісу. Праверце захаваны стан.',
+                );
+                return;
+            }
+            form.metric_book_id = nextRecord.metric_book_id ?? '';
+            form.revision_material_id = nextRecord.revision_material_id ?? '';
+            form.record_kind = nextRecord.record_kind;
+            await nextTick();
+            form.dates = nextRecord.dates.map((date) => ({ ...date }));
+            form.citation = nextRecord.citation ?? '';
+            form.historical_number = '';
+            form.household_number = '';
+            form.texts = { transcription: '', translation: '' };
+            form.note = '';
+            form.confirm_duplicate = false;
+            form.clearErrors();
+            form.defaults();
+            await nextTick();
+            formElement.value
+                ?.querySelector<HTMLTextAreaElement>('#text-transcription')
+                ?.focus();
+        },
         onNetworkError: () => {
             uncertain.value = true;
             return false;
@@ -250,7 +304,7 @@ const variants = {
 } as const;
 </script>
 <template>
-    <form class="grid gap-5" @submit.prevent="submit">
+    <form ref="formElement" class="grid gap-5" @submit.prevent="submit">
         <div v-if="!revisionMode" class="grid gap-2">
             <Label for="historical-number">Нумар акта ў крыніцы</Label>
             <Input
@@ -508,6 +562,15 @@ const variants = {
                   ? 'Захаваць двор'
                   : 'Захаваць акт'
         }}</Button>
+        <Button
+            v-if="!record"
+            type="submit"
+            value="continue"
+            variant="outline"
+            class="w-fit"
+            :disabled="form.processing || uncertain"
+            >Захаваць і дадаць наступны</Button
+        >
         <p v-if="form.recentlySuccessful" role="status">
             {{ revisionMode ? 'Двор захаваны.' : 'Акт захаваны.' }}
         </p>

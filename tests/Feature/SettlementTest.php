@@ -23,6 +23,30 @@ function settlementPayload(Parish $parish, array $overrides = []): array
     ], $overrides);
 }
 
+test('settlements follow the Belarusian alphabet across pages and search results regardless of letter case', function (string $search) {
+    $parish = Parish::factory()->create();
+    $names = [
+        'Альхоўка', 'баравікі', 'Вішнева', 'Гарадзішча', 'Дуброва',
+        'Ельня', 'Ёдкі', 'Жукі', 'Залессе', 'Іўе', 'Казлы', 'Ліпнікі',
+        'Масты', 'Навасёлкі', 'Орля', 'Пескі', 'Рудня', 'Сасноўка',
+        'Турэц', 'Узда', 'Ўзгоркі', 'Фалькі', 'Ходары',
+    ];
+    foreach (array_reverse($names) as $name) {
+        Settlement::factory()->create(['parish_id' => $parish->id, 'name_be' => $name, 'note' => 'алфавіт']);
+    }
+    Settlement::factory()->create(['name_be' => 'ААА', 'note' => 'алфавіт']);
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('archive.settlements.index', [$parish, 'q' => $search]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('settlements.total', 23)
+            ->where('settlements.data', fn ($items) => collect($items)->pluck('name_be')->all() === array_slice($names, 0, 20)));
+    $this->get(route('archive.settlements.index', [$parish, 'q' => $search, 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('settlements.current_page', 2)
+            ->where('settlements.data', fn ($items) => collect($items)->pluck('name_be')->all() === array_slice($names, 20)));
+})->with(['complete list' => '', 'search results' => 'алфавіт']);
+
 test('same name settlements retain distinct identities and selected parish context', function () {
     $parish = Parish::factory()->create();
     $other = Parish::factory()->create();
