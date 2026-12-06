@@ -15,9 +15,11 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as archive } from '@/routes/archive/parishes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
+    { title: 'Архіў парафій', href: archive(), icon: BookOpen },
     {
         title: 'Dashboard',
         href: dashboard(),

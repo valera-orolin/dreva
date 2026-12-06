@@ -1,0 +1,108 @@
+<?php
+
+use App\Models\ArchiveRecord;
+use App\Models\MetricBook;
+use App\Models\RevisionMaterial;
+use App\Models\Settlement;
+use App\Models\User;
+
+beforeEach(function () {
+    $this->withoutVite();
+});
+
+test('guests and unverified accounts cannot read or mutate any archive surface', function (bool $unverified) {
+    $book = MetricBook::factory()->create();
+    $record = ArchiveRecord::factory()->create(['metric_book_id' => $book->id, 'texts' => ['transcription' => 'PRIVATE_ARCHIVE_TEXT']]);
+    $settlement = Settlement::factory()->create(['parish_id' => $book->parish_id]);
+    $material = RevisionMaterial::factory()->create(['settlement_id' => $settlement->id]);
+    $household = ArchiveRecord::factory()->create(['metric_book_id' => null, 'revision_material_id' => $material->id, 'record_kind' => 'RevisionHousehold', 'texts' => ['transcription' => 'PRIVATE_HOUSEHOLD_TEXT']]);
+    if ($unverified) {
+        $this->actingAs(User::factory()->unverified()->create());
+    }
+    $destination = route($unverified ? 'verification.notice' : 'login');
+    $requests = [
+        ['get', route('archive.parishes.index'), []],
+        ['get', route('archive.parishes.show', $book->parish_id), []],
+        ['get', route('archive.parishes.books', $book->parish_id), []],
+        ['get', route('archive.settlements.index', $book->parish_id), []],
+        ['get', route('archive.settlements.show', $settlement), []],
+        ['get', route('archive.materials.index', $settlement), []],
+        ['get', route('archive.materials.show', $material), []],
+        ['delete', route('archive.materials.destroy', $material), []],
+        ['get', route('archive.households.show', [$material, $household]), []],
+        ['get', route('archive.books.show', $book), []],
+        ['get', route('archive.records.show', [$book, $record]), []],
+        ['post', route('archive.parishes.store'), ['name_be' => 'Injected']],
+        ['patch', route('archive.parishes.update', $book->parish_id), ['name_be' => 'Injected']],
+        ['delete', route('archive.parishes.destroy', $book->parish_id), []],
+        ['post', route('archive.settlements.store', $book->parish_id), ['parish_id' => $book->parish_id, 'name_be' => 'Injected settlement']],
+        ['patch', route('archive.settlements.update', $settlement), ['parish_id' => $book->parish_id, 'name_be' => 'Injected settlement']],
+        ['delete', route('archive.settlements.destroy', $settlement), []],
+        ['post', route('archive.materials.store', $settlement), ['year' => 1815]],
+        ['patch', route('archive.materials.update', $material), ['settlement_id' => $settlement->id, 'year' => 1816]],
+        ['post', route('archive.households.store', $material), ['revision_material_id' => $material->id, 'texts' => ['transcription' => 'Injected'], 'dates' => []]],
+        ['patch', route('archive.households.update', [$material, $household]), ['revision_material_id' => $material->id, 'texts' => ['transcription' => 'Injected'], 'dates' => []]],
+        ['delete', route('archive.households.destroy', [$material, $household]), ['confirmed' => true]],
+        ['post', route('archive.books.store'), ['parish_id' => $book->parish_id, 'year' => 1815]],
+        ['patch', route('archive.books.update', $book), ['parish_id' => $book->parish_id, 'year' => 1816]],
+        ['delete', route('archive.books.destroy', $book), []],
+        ['post', route('archive.records.store', $book), ['metric_book_id' => $book->id, 'record_kind' => 'Marriage', 'texts' => ['translation' => 'PRIVATE_ARCHIVE_TEXT'], 'dates' => []]],
+        ['patch', route('archive.records.update', [$book, $record]), ['metric_book_id' => $book->id, 'record_kind' => 'Marriage', 'texts' => ['translation' => 'Injected'], 'dates' => []]],
+        ['delete', route('archive.records.destroy', [$book, $record]), ['confirmed' => true]],
+    ];
+    foreach ($requests as [$method, $url, $payload]) {
+        $response = $this->{$method}($url, $payload);
+        $response->assertRedirect($destination)->assertDontSee('PRIVATE_ARCHIVE_TEXT')->assertDontSee('PRIVATE_HOUSEHOLD_TEXT');
+    }
+    $this->assertDatabaseCount('archive_records', 2);
+    expect($record->fresh()->texts)->toBe(['transcription' => 'PRIVATE_ARCHIVE_TEXT']);
+    expect($household->fresh()->texts)->toBe(['transcription' => 'PRIVATE_HOUSEHOLD_TEXT']);
+    expect($record->fresh()->deleted_at)->toBeNull();
+    expect($household->fresh()->deleted_at)->toBeNull();
+})->with(['guest' => false, 'unverified' => true]);
+
+test('records must match the book in every nested route', function () {
+    $book = MetricBook::factory()->create();
+    $wrong = MetricBook::factory()->create();
+    $record = ArchiveRecord::factory()->create(['metric_book_id' => $book->id]);
+    $this->actingAs(User::factory()->create());
+    $this->get(route('archive.records.show', [$wrong, $record]))->assertNotFound();
+    $this->get("/archive/books/{$wrong->id}/records/{$record->id}/history")->assertNotFound();
+    $this->patch(route('archive.records.update', [$wrong, $record]), ['metric_book_id' => $wrong->id, 'record_kind' => 'Marriage', 'texts' => ['transcription' => 'Injected'], 'dates' => []])->assertNotFound();
+    $this->delete(route('archive.records.destroy', [$wrong, $record]), ['confirmed' => true])->assertNotFound();
+    $this->post(route('archive.records.store', $book), ['metric_book_id' => $wrong->id, 'record_kind' => 'Marriage', 'texts' => ['transcription' => 'Injected'], 'dates' => []])->assertNotFound();
+    expect($record->fresh()->metric_book_id)->toBe($book->id);
+    $this->assertDatabaseCount('archive_records', 1);
+});
+
+test('logout closes archive reads and public pages receive no research props', function () {
+    $record = ArchiveRecord::factory()->create(['texts' => ['transcription' => 'PRIVATE_ARCHIVE_TEXT'], 'citation' => 'PRIVATE_ARCHIVE_CITATION']);
+    $this->actingAs(User::factory()->create());
+    $this->post(route('logout'))->assertRedirect(route('home'));
+    $this->get(route('archive.records.show', [$record->metric_book_id, $record]))->assertRedirect(route('login'))->assertDontSee('PRIVATE_ARCHIVE_TEXT');
+    $this->get(route('home'))->assertRedirect(route('login'))->assertDontSee('PRIVATE_ARCHIVE_TEXT')->assertDontSee('PRIVATE_ARCHIVE_CITATION');
+    $this->get(route('login'))->assertDontSee('PRIVATE_ARCHIVE_TEXT')->assertDontSee('PRIVATE_ARCHIVE_CITATION');
+});
+
+test('public errors never reveal archived research content', function () {
+    $record = ArchiveRecord::factory()->create(['texts' => ['transcription' => 'PRIVATE_ARCHIVE_TEXT']]);
+    $this->get('/archive/nonexistent')->assertNotFound()->assertDontSee('PRIVATE_ARCHIVE_TEXT');
+    $this->getJson("/archive/books/{$record->metric_book_id}/records/{$record->id}/history")->assertNotFound()->assertDontSee('PRIVATE_ARCHIVE_TEXT');
+});
+
+test('authenticated home redirects without exposing archive data in its response', function () {
+    ArchiveRecord::factory()->create(['texts' => ['transcription' => 'PRIVATE_ARCHIVE_TEXT'], 'citation' => 'PRIVATE_ARCHIVE_CITATION']);
+    $this->actingAs(User::factory()->create());
+    $this->get(route('home'))->assertRedirect(route('archive.parishes.index'))->assertDontSee('PRIVATE_ARCHIVE_TEXT')->assertDontSee('PRIVATE_ARCHIVE_CITATION');
+});
+
+test('removed record history URLs expose no current or earlier research content', function () {
+    $book = MetricBook::factory()->create();
+    $record = ArchiveRecord::factory()->create(['metric_book_id' => $book->id, 'texts' => ['transcription' => 'PRIVATE_ARCHIVE_TEXT']]);
+    $material = RevisionMaterial::factory()->create();
+    $household = ArchiveRecord::factory()->create(['metric_book_id' => null, 'revision_material_id' => $material->id, 'record_kind' => 'RevisionHousehold', 'texts' => ['transcription' => 'PRIVATE_HOUSEHOLD_TEXT']]);
+    $this->actingAs(User::factory()->create());
+
+    $this->get("/archive/books/{$book->id}/records/{$record->id}/history")->assertNotFound()->assertDontSee('PRIVATE_ARCHIVE_TEXT');
+    $this->get("/archive/materials/{$material->id}/households/{$household->id}/history")->assertNotFound()->assertDontSee('PRIVATE_HOUSEHOLD_TEXT');
+});

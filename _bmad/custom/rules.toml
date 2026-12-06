@@ -26,7 +26,6 @@ match = ["bmad-build", "bmad-build-auto"]
 surface = "workflow"
 [rules.workflow]
 route = "auto"
-review = "auto"
 route_selection = """
 Use the risk and evidence already gathered; do not perform another investigation
 just to choose a route. Choose oneshot for clear low or medium risk work that
@@ -41,22 +40,27 @@ choice and its reason. Preserve open-question gates and declared ticket risk.
 id = "focused-quick-review"
 match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
 surface = "workflow"
+[rules.workflow]
+review = "quick"
 [[rules.workflow.quick_lenses]]
 id = "quick"
 name = "Focused correctness and security review"
 instruction = """
-For a low risk, localized change, inspect {diff_file} in this session in a
-separate review pass. Reuse current context and the acceptance criteria in
-{plan_file} when present; read missing or changed evidence as needed.
-Otherwise launch one independent reviewer with the diff path, plan path and
-verbatim intent: {verbatim_intent}. Give it only the relevant instruction
-and contract paths, and ask it to inspect affected code and callers.
-In either case check acceptance criteria, regressions, important failure
-modes, test coverage and affected security boundaries: authorization,
-validation, sensitive data and destructive operations. Report only findings
-supported by a reachable scenario and location. Zero findings is valid.
-Inspection only: do not run tests, modify code or invoke another skill.
-Return findings to the caller for its standard triage and verification.
+Inspect the already scoped {diff_file}; never expand it to cumulative work.
+Reuse current acceptance criteria, intent and relevant repository rules;
+read only missing or changed evidence. Use {plan_file} when present and
+verbatim intent: {verbatim_intent}.
+For low risk localized work, make a separate review pass in this session.
+Otherwise launch one independent reviewer with these paths and instructions.
+Check acceptance criteria, regressions, important failure modes, meaningful
+coverage and affected authorization, validation, data and deletion boundaries.
+For high risk work, add a specialist review only for a named risk not covered
+by that pass; give it the relevant diff section and dependency paths. Record
+the risk and reviews performed. Honor an explicit thorough review selection.
+Every finding needs a location, reachable scenario and evidence of harm;
+missing coverage needs a concrete unverified behavior, not a coverage wish.
+Zero findings is valid. Inspection only: no edits, tests, builds, skills or
+further delegation by reviewers. Return findings for standard triage.
 """
 
 [[rules]]
@@ -109,3 +113,37 @@ surface = "workflow"
 [rules.workflow]
 mode = "fast"
 view = "never"
+
+
+[[rules]]
+id = "build-working-tree-baseline"
+match = ["bmad-build", "bmad-build-auto"]
+surface = "workflow"
+[rules.workflow]
+activation_steps_prepend = ["Apply the working-tree baseline policy below before the first implementation edit, including direct, delegated and resumed routes. These local rules replace cumulative HEAD-based diff staging in implementation and review; preserve baseline_revision as provenance."]
+persistent_facts = [
+  "Before implementation, record HEAD and tracked/untracked path inventory and preserve the initial contents of pre-existing changed or untracked source files in a unique temporary snapshot outside the repository. Clean tracked files use recorded HEAD as their baseline. Record the snapshot path and this comparison policy in the existing plan so the implementer and resumed sessions can use them. Do not stage, commit, reset, stash or discard user work to obtain a baseline; exclude ignored dependencies, secrets and build outputs from snapshot contents.",
+  "For implementation inspection and every review, generate the current task's unified diff against that initial working-tree state, including new files, edits to pre-existing untracked files, deletions and renames. Check the full path inventory for unexpected edits before selecting review sections; a planned filename allowlist alone is insufficient. Shared files require incremental content comparison, not their complete diff from HEAD. Keep earlier work as dependency context when needed. Refresh the diff after fixes; retain the initial baseline.",
+  "On resumption reuse the recorded snapshot; never replace it with current contents. If it is missing, or concurrent edits make attribution ambiguous, reconstruct the boundary only from available evidence and state unresolved attribution. Do not present a guessed or cumulative patch as an isolated story diff. Preserve user work and resolve missing evidence before claiming the task-specific review is complete."
+]
+
+[[rules]]
+id = "bounded-diff-inspection"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review", "bmad-review"]
+surface = "workflow"
+[rules.workflow]
+persistent_facts = [
+  "Before reading or dispatching a diff, inspect its changed-path list, stat and numstat, including untracked files in the staged review artifact. Use the requested target: a story uses its incremental baseline; an explicitly requested branch, PR or epic review retains that broader scope. Inspect dependencies as needed without adding unrelated prior changes to the review target. Keep the patch in a temporary file and pass paths, not its contents, to reviewers.",
+  "Read large review artifacts in complete, coherent sections by file or behavior; use a maximum of 2000 diff lines per tool response and split further when output would truncate. Track reviewed sections so every in-scope change is covered. Never dump a large cumulative diff into context or treat truncated output as reviewed. Give specialized reviewers the relevant sections and dependency paths, not unrelated changes."
+]
+
+[[rules]]
+id = "verification-evidence-and-compact-triage"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+surface = "workflow"
+[rules.workflow]
+persistent_facts = [
+  "Reuse a successful check only when its command, result and checked input state are known and its relevant code, configuration, dependencies and environment remain unchanged. Record these briefly in the existing verification section or handoff. Do not rerun checks merely to confirm an implementer's report. After changes, run checks whose inputs or tested behavior changed; do not rerun frontend checks for PHP-test-only changes. Run all mandatory repository and plan gates, ensuring their passing evidence applies to the final state; rerun failures or stale checks and name the reason.",
+  "Add tests for changed acceptance criteria, meaningful failure modes and confirmed defects, including risks discovered during implementation. Do not expand adjacent feature coverage without a concrete regression risk or request. Reuse current context and read more only for changed sources, dependencies, contradictions or missing evidence; retain mandatory workflow and approval reads.",
+  "Keep one concise triage row per raw finding with location, verdict, evidence and disposition, including rejected findings; retain required grouping, traceability and plan fields. Reuse unchanged prior verdicts only where the workflow permits. Record only new decisions, fixes and verification evidence in the existing plan; link authoritative context rather than repeating it. Do not silently drop findings or acceptance criteria to save tokens."
+]

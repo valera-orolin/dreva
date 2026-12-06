@@ -1,0 +1,365 @@
+<div id="dreva-archive-prototype" lang="be" aria-label="Макет даследчага архіва">
+  <style>
+    #dreva-archive-prototype { --da-bg:#f3ede3; --da-paper:#fcf9f3; --da-side:#eae2d6; --da-ink:#342b29; --da-soft:#71635c; --da-line:#d8ccbe; --da-wine:#792c3d; --da-wine-soft:#ead9d8; --da-light:#fffaf6; font:14px/1.5 system-ui,sans-serif; color:var(--da-ink); background:var(--da-bg); border:1px solid var(--da-line); border-radius:12px; overflow-wrap:anywhere; color-scheme:light; }
+    #dreva-archive-prototype * { box-sizing:border-box; }
+    #dreva-archive-prototype [hidden] { display:none !important; }
+    #dreva-archive-prototype button, #dreva-archive-prototype input, #dreva-archive-prototype select, #dreva-archive-prototype textarea { font:inherit; }
+    #dreva-archive-prototype button { color:inherit; cursor:pointer; }
+    #dreva-archive-prototype button:focus-visible, #dreva-archive-prototype input:focus-visible, #dreva-archive-prototype select:focus-visible, #dreva-archive-prototype textarea:focus-visible { outline:2px solid var(--da-wine); outline-offset:3px; }
+    #dreva-archive-prototype button { border:0; background:transparent; }
+    #dreva-archive-prototype .da-top { display:flex; gap:20px; align-items:center; justify-content:space-between; padding:19px 24px; border-bottom:1px solid var(--da-line); padding-right:105px; flex-wrap:wrap; }
+    #dreva-archive-prototype .da-brand { display:flex; align-items:center; gap:12px; text-align:left; padding:0; }
+    #dreva-archive-prototype .da-seal { display:grid; place-items:center; width:36px; height:40px; border:1px solid var(--da-wine); border-radius:5px 5px 15px 15px; color:var(--da-wine); font:24px Georgia,serif; }
+    #dreva-archive-prototype .da-brand strong { font:25px Georgia,serif; color:var(--da-wine); }
+    #dreva-archive-prototype small { font-size:12px; color:var(--da-soft); }
+    #dreva-archive-prototype .da-proto { font-size:12px; color:var(--da-soft); }
+    #dreva-archive-prototype .da-shell { display:grid; grid-template-columns:252px minmax(0,1fr); min-height:660px; }
+    #dreva-archive-prototype .da-sidebar { background:var(--da-side); padding:22px 14px; border-right:1px solid var(--da-line); border-radius:0 0 0 12px; }
+    #dreva-archive-prototype .da-side-title { display:flex; justify-content:space-between; align-items:center; padding:0 8px 13px; }
+    #dreva-archive-prototype .da-eyebrow { color:var(--da-soft); font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:600; }
+    #dreva-archive-prototype .da-search { display:flex; align-items:center; gap:8px; background:var(--da-paper); border:1px solid var(--da-line); border-radius:6px; padding:8px 10px; margin:0 5px 16px; }
+    #dreva-archive-prototype .da-search input { width:100%; min-width:0; background:transparent; border:0; color:var(--da-ink); font-size:13px; }
+    #dreva-archive-prototype .da-search input:focus { outline:0; }
+    #dreva-archive-prototype .da-search:focus-within { outline:2px solid var(--da-wine); outline-offset:2px; }
+    #dreva-archive-prototype .da-tree, #dreva-archive-prototype .da-tree ul { margin:0; padding:0; list-style:none; }
+    #dreva-archive-prototype .da-tree ul { margin-left:12px; padding-left:8px; border-left:1px solid var(--da-line); }
+    #dreva-archive-prototype .da-tree-row { display:flex; align-items:center; gap:2px; margin:3px 0; border-radius:5px; }
+    #dreva-archive-prototype .da-tree-row:hover { background:#e2d7c9; }
+    #dreva-archive-prototype .da-tree-row.da-active { background:var(--da-wine-soft); color:var(--da-wine); }
+    #dreva-archive-prototype .da-toggle { width:26px; flex-shrink:0; padding:6px 0; min-height:34px; }
+    #dreva-archive-prototype .da-node { display:flex; align-items:center; gap:8px; flex:1; min-width:0; padding:8px 6px; text-align:left; font-size:13px; }
+    #dreva-archive-prototype .da-node span { min-width:0; }
+    #dreva-archive-prototype .da-leaf { width:26px; flex-shrink:0; }
+    #dreva-archive-prototype i[data-lucide], #dreva-archive-prototype svg { width:16px; height:16px; flex-shrink:0; }
+    #dreva-archive-prototype .da-side-foot { margin:22px 8px 0; border-top:1px solid var(--da-line); padding-top:14px; font-size:12px; color:var(--da-soft); }
+    #dreva-archive-prototype .da-main { padding:24px 28px 34px; min-width:0; }
+    #dreva-archive-prototype .da-crumbs { display:flex; align-items:center; flex-wrap:wrap; gap:6px; color:var(--da-soft); font-size:12px; margin-bottom:22px; }
+    #dreva-archive-prototype .da-crumbs button { padding:0; font-size:12px; color:var(--da-soft); text-align:left; }
+    #dreva-archive-prototype .da-crumbs button:hover { color:var(--da-wine); text-decoration:underline; }
+    #dreva-archive-prototype .da-parent { margin-bottom:18px; }
+    #dreva-archive-prototype .da-page-head { display:flex; gap:16px; justify-content:space-between; align-items:flex-start; margin-bottom:22px; flex-wrap:wrap; }
+    #dreva-archive-prototype h1 { font:32px/1.18 Georgia,serif; margin:5px 0 8px; letter-spacing:-.02em; }
+    #dreva-archive-prototype h2 { font:22px/1.25 Georgia,serif; margin:0; }
+    #dreva-archive-prototype h3 { font:18px/1.35 Georgia,serif; margin:0; }
+    #dreva-archive-prototype p { margin:0; }
+    #dreva-archive-prototype .da-sub { color:var(--da-soft); font-size:13px; }
+    #dreva-archive-prototype .da-button { display:inline-flex; justify-content:center; align-items:center; gap:7px; padding:9px 13px; border:1px solid var(--da-line); border-radius:6px; background:var(--da-paper); font-size:13px; min-height:38px; }
+    #dreva-archive-prototype .da-button:hover { border-color:var(--da-wine); color:var(--da-wine); }
+    #dreva-archive-prototype .da-primary { background:var(--da-wine); border-color:var(--da-wine); color:var(--da-light); }
+    #dreva-archive-prototype .da-primary:hover { background:#622031; color:var(--da-light); }
+    #dreva-archive-prototype .da-link { color:var(--da-wine); font-size:13px; padding:4px 0; text-align:left; }
+    #dreva-archive-prototype .da-link:hover { text-decoration:underline; }
+    #dreva-archive-prototype .da-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    #dreva-archive-prototype .da-parish-card { background:var(--da-paper); border:1px solid var(--da-line); border-radius:8px; margin-top:14px; }
+    #dreva-archive-prototype .da-card-head { padding:17px 19px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--da-line); }
+    #dreva-archive-prototype .da-card-head button { text-align:left; padding:0; color:var(--da-wine); }
+    #dreva-archive-prototype .da-card-head h2 button { font:inherit; }
+    #dreva-archive-prototype .da-card-columns { display:grid; grid-template-columns:1fr 1fr; }
+    #dreva-archive-prototype .da-card-section { padding:15px 19px 17px; min-width:0; }
+    #dreva-archive-prototype .da-card-section + .da-card-section { border-left:1px solid var(--da-line); }
+    #dreva-archive-prototype .da-years { display:flex; flex-wrap:wrap; gap:7px; margin:12px 0; }
+    #dreva-archive-prototype .da-year { min-width:68px; padding:9px 12px; background:var(--da-bg); border:1px solid var(--da-line); border-radius:4px; font:18px Georgia,serif; }
+    #dreva-archive-prototype .da-year:hover { background:var(--da-wine-soft); color:var(--da-wine); border-color:var(--da-wine); }
+    #dreva-archive-prototype .da-place { display:flex; width:100%; gap:8px; align-items:center; padding:8px 0; text-align:left; font-size:13px; }
+    #dreva-archive-prototype .da-place:hover { color:var(--da-wine); }
+    #dreva-archive-prototype .da-section-head { display:flex; gap:12px; align-items:center; justify-content:space-between; margin:26px 0 13px; flex-wrap:wrap; }
+    #dreva-archive-prototype .da-tabs { display:flex; flex-wrap:wrap; gap:4px; padding-bottom:12px; border-bottom:1px solid var(--da-line); margin-bottom:4px; }
+    #dreva-archive-prototype .da-tab { padding:7px 10px; border-radius:5px; font-size:12px; }
+    #dreva-archive-prototype .da-tab[aria-pressed="true"] { background:var(--da-wine); color:var(--da-light); }
+    #dreva-archive-prototype .da-record { width:100%; display:block; text-align:left; padding:17px 5px; border-bottom:1px solid var(--da-line); }
+    #dreva-archive-prototype .da-record:hover { background:var(--da-paper); }
+    #dreva-archive-prototype .da-record-title { display:flex; justify-content:space-between; gap:12px; font-weight:600; margin-bottom:5px; }
+    #dreva-archive-prototype .da-excerpt { color:var(--da-soft); font-size:13px; margin-bottom:7px; }
+    #dreva-archive-prototype .da-record small { font-size:11px; }
+    #dreva-archive-prototype .da-reading { background:var(--da-paper); border:1px solid var(--da-line); border-radius:7px; padding:25px; margin:20px 0; }
+    #dreva-archive-prototype .da-transcript { font:18px/1.85 Georgia,serif; white-space:pre-wrap; margin-top:18px; }
+    #dreva-archive-prototype .da-meta { display:flex; flex-wrap:wrap; gap:18px; font-size:13px; margin:12px 0; }
+    #dreva-archive-prototype .da-meta span { color:var(--da-soft); }
+    #dreva-archive-prototype .da-empty { padding:24px 0; color:var(--da-soft); font-size:13px; }
+    #dreva-archive-prototype .da-note { border-left:3px solid var(--da-wine); padding:10px 14px; background:var(--da-wine-soft); font-size:13px; margin:18px 0; }
+    #dreva-archive-prototype .da-message { font-size:13px; padding:10px 14px; background:var(--da-wine-soft); color:var(--da-wine); margin-bottom:15px; border-radius:5px; }
+    #dreva-archive-prototype .da-overlay { position:absolute; inset:0; background:#342b295c; z-index:5; display:flex; align-items:flex-start; justify-content:center; padding:64px 18px 24px; }
+    #dreva-archive-prototype .da-stage { position:relative; }
+    #dreva-archive-prototype .da-dialog { width:100%; max-width:540px; background:var(--da-paper); padding:25px; border:1px solid var(--da-line); border-radius:10px; box-shadow:0 18px 60px #342b2930; }
+    #dreva-archive-prototype .da-dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; margin-bottom:18px; }
+    #dreva-archive-prototype .da-fields { display:grid; gap:14px; }
+    #dreva-archive-prototype .da-fields label { display:grid; gap:6px; font-size:13px; }
+    #dreva-archive-prototype .da-fields input, #dreva-archive-prototype .da-fields select, #dreva-archive-prototype .da-fields textarea { width:100%; min-width:0; background:var(--da-light); color:var(--da-ink); border:1px solid var(--da-line); border-radius:5px; padding:9px 11px; }
+    #dreva-archive-prototype .da-fields textarea { resize:vertical; }
+    #dreva-archive-prototype .da-fields details { font-size:13px; }
+    #dreva-archive-prototype .da-fields summary { color:var(--da-wine); cursor:pointer; padding:6px 0; }
+    #dreva-archive-prototype .da-fields details label { margin-top:12px; }
+    #dreva-archive-prototype .da-dialog-foot { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:20px; }
+    #dreva-archive-prototype .da-current { margin:18px 6px 12px; }
+    #dreva-archive-prototype .da-current-name { font:21px/1.3 Georgia,serif; color:var(--da-wine); padding:7px 0; text-align:left; }
+    #dreva-archive-prototype .da-recent { padding:18px 6px 0; border-top:1px solid var(--da-line); margin-top:20px; }
+    #dreva-archive-prototype .da-recent button { display:block; padding:7px 0; text-align:left; font-size:12px; }
+    #dreva-archive-prototype .da-catalog-search { margin:0 0 16px; max-width:540px; padding:11px 13px; }
+    #dreva-archive-prototype .da-catalog-search input { font-size:14px; }
+    #dreva-archive-prototype .da-directory { background:var(--da-paper); border:1px solid var(--da-line); border-radius:8px; margin-top:13px; }
+    #dreva-archive-prototype .da-directory-row { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; padding:17px 19px; text-align:left; }
+    #dreva-archive-prototype .da-directory-row + .da-directory-row { border-top:1px solid var(--da-line); }
+    #dreva-archive-prototype .da-directory-row:hover { background:var(--da-wine-soft); }
+    #dreva-archive-prototype .da-directory-name { display:block; font:20px/1.3 Georgia,serif; color:var(--da-wine); margin-bottom:5px; }
+    #dreva-archive-prototype .da-directory-meta { display:block; color:var(--da-soft); font-size:12px; }
+    #dreva-archive-prototype .da-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    #dreva-archive-prototype button:disabled { opacity:.45; cursor:default; }
+    #dreva-archive-prototype .da-short-nav { display:grid; gap:5px; }
+    #dreva-archive-prototype .da-short-nav button { display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; padding:11px 10px; border-radius:5px; font-size:13px; }
+    #dreva-archive-prototype .da-short-nav button[aria-current="page"] { background:var(--da-wine-soft); color:var(--da-wine); }
+    #dreva-archive-prototype .da-short-nav button:hover { background:var(--da-paper); }
+    #dreva-archive-prototype .da-book-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:15px; }
+    #dreva-archive-prototype .da-book-tile { text-align:left; padding:18px; border:1px solid var(--da-line); border-radius:7px; background:var(--da-paper); }
+    #dreva-archive-prototype .da-book-tile:hover { border-color:var(--da-wine); background:var(--da-wine-soft); }
+    #dreva-archive-prototype .da-book-tile strong { display:block; font:27px/1.3 Georgia,serif; color:var(--da-wine); margin-bottom:8px; }
+    #dreva-archive-prototype .da-overview-number { display:block; font:30px/1.3 Georgia,serif; color:var(--da-wine); margin:12px 0; }
+    #dreva-archive-prototype .da-overview-actions { display:grid; gap:12px; justify-items:start; }
+    @media(max-width:760px) { #dreva-archive-prototype .da-book-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:360px) { #dreva-archive-prototype .da-book-grid { grid-template-columns:1fr; } }
+    @media(max-width:760px) { #dreva-archive-prototype .da-shell { grid-template-columns:215px minmax(0,1fr); } #dreva-archive-prototype .da-main { padding:22px 18px; } #dreva-archive-prototype .da-card-columns { grid-template-columns:1fr; } #dreva-archive-prototype .da-card-section + .da-card-section { border-left:0; border-top:1px solid var(--da-line); } }
+    @media(max-width:560px) { #dreva-archive-prototype .da-shell { grid-template-columns:1fr; } #dreva-archive-prototype .da-sidebar { border-right:0; border-bottom:1px solid var(--da-line); border-radius:0; } #dreva-archive-prototype .da-sidebar.da-mobile-hidden { display:none; } #dreva-archive-prototype .da-top { padding:16px; padding-right:90px; gap:12px; } #dreva-archive-prototype .da-main { padding:20px 16px; } #dreva-archive-prototype h1 { font-size:28px; } #dreva-archive-prototype .da-reading { padding:18px; } #dreva-archive-prototype .da-overlay { padding:16px 8px; } #dreva-archive-prototype .da-dialog { padding:20px; } #dreva-archive-prototype .da-record-title { flex-wrap:wrap; } }
+    @media(min-width:561px) { #dreva-archive-prototype .da-mobile-button { display:none; } }
+    @media(pointer:coarse) { #dreva-archive-prototype button { min-height:44px; } #dreva-archive-prototype .da-toggle { width:44px; } #dreva-archive-prototype input, #dreva-archive-prototype select, #dreva-archive-prototype textarea { font-size:16px !important; } }
+  </style>
+  <header class="da-top">
+    <button class="da-brand" data-open="archive"><span class="da-seal">Д</span><span><strong>Дрэва</strong><br><small>Даследчы архіў</small></span></button>
+    <span class="da-proto">Прататып · умоўныя даныя</span>
+    <button class="da-button da-mobile-button" id="da-nav-toggle" aria-expanded="true" aria-controls="da-sidebar">Структура архіва</button>
+  </header>
+  <div class="da-stage">
+    <div class="da-shell">
+      <aside class="da-sidebar" id="da-sidebar" aria-label="Структура архіва">
+        <div class="da-side-title"><span class="da-eyebrow">Мой архіў</span></div>
+        <button class="da-button" data-open="archive" style="width:100%">Усе парафіі</button>
+        <div id="da-current" class="da-current"></div>
+        <nav id="da-tree" aria-label="Раздзелы выбранай парафіі"></nav>
+        <div class="da-recent" id="da-recent"></div>
+      </aside>
+      <main class="da-main" id="da-main" aria-label="Змест архіва"></main>
+    </div>
+    <div id="da-overlay" class="da-overlay" hidden></div>
+  </div>
+  <script>
+  (() => {
+    const root = document.getElementById('dreva-archive-prototype');
+    const $ = (s) => root.querySelector(s);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
+    const nodes = {
+      archive:{id:'archive',type:'archive',name:'Усе парафіі',children:['p1','p2','p3']},
+      p1:{id:'p1',type:'parish',name:'Нясвіжская парафія',alternative:'Nieśwież',confession:'Рымска-каталіцкая',parent:'archive',children:['b1','b2','b3','s1','s2']},
+      p2:{id:'p2',type:'parish',name:'Мірская парафія',confession:'Рымска-каталіцкая',parent:'archive',children:['b4','s3']},
+      p3:{id:'p3',type:'parish',name:'Клецкая парафія',confession:'Праваслаўная',parent:'archive',children:[]},
+      b1:{id:'b1',type:'book',name:'1843',parent:'p1',children:['r1','r2','r3']},
+      b2:{id:'b2',type:'book',name:'1844',parent:'p1',children:[]},
+      b3:{id:'b3',type:'book',name:'1845',parent:'p1',children:[]},
+      b4:{id:'b4',type:'book',name:'1850',parent:'p2',children:[]},
+      s1:{id:'s1',type:'settlement',name:'Альба',parent:'p1',children:['m1','m2']},
+      s2:{id:'s2',type:'settlement',name:'Лявонавічы',parent:'p1',children:[]},
+      s3:{id:'s3',type:'settlement',name:'Мір',parent:'p2',children:[]},
+      m1:{id:'m1',type:'material',name:'1858 · X рэвізія',year:'1858',revision:'X',parent:'s1',children:['h1']},
+      m2:{id:'m2',type:'material',name:'Год невядомы',year:'',revision:'',parent:'s1',children:[]},
+      r1:{id:'r1',type:'record',kind:'birth',number:'12',date:'14 лютага',name:'Нараджэнне і хрышчэнне',parent:'b1',variant:'Транскрыпцыя',citation:'Умоўны прыклад: НГАБ, ф. 136, воп. 13, спр. 1527, арк. 24 аб.',text:'Тысяча восемьсотъ сорокъ третьяго года, февраля четырнадцатаго дня, крещенъ младенецъ Іоаннъ.\n\nРодители его — Антонъ и Марія, законные супруги. Воспріемниками были Михаилъ и Анна.'},
+      r2:{id:'r2',type:'record',kind:'marriage',number:'8',date:'',name:'Шлюб',parent:'b1',variant:'Выпіска',citation:'',text:'Шлюб Пятра і Ганны. Сведкі: Казімір і Юзаф. Дакладная дата ў выпісцы не пазначаная.'},
+      r3:{id:'r3',type:'record',kind:'death',number:'21',date:'',name:'Смерць і пахаванне',parent:'b1',variant:'Пераклад',citation:'Умоўны прыклад: арк. 58 аб.–59',text:'Запіс пра смерць і пахаванне Кацярыны. Увесь тэкст акта захоўваецца разам, уключаючы звесткі пра пахаванне.'},
+      h1:{id:'h1',type:'household',name:'Двор',number:'7',parent:'m1',variant:'Выпіска',citation:'',text:'Двор № 7.\n\nАнтон, 52 гады; яго жонка Мар’я, 48 гадоў. Сын Пётр, 24 гады.\n\nУсе людзі і працяг выпіскі належаць аднаму запісу двара.'}
+    };
+    [
+      ['Нясвіжская парафія','Праваслаўная','Асобная аднайменная парафія'],
+      ['Баранавіцкая парафія','Праваслаўная',''],
+      ['Гарадзейская парафія','Рымска-каталіцкая',''],
+      ['Ішкалдская парафія','Рымска-каталіцкая',''],
+      ['Ляхавіцкая парафія','Рымска-каталіцкая',''],
+      ['Навагрудская парафія','Праваслаўная',''],
+      ['Слуцкая парафія','Праваслаўная',''],
+      ['Стаўбцоўская парафія','Рымска-каталіцкая',''],
+      ['Тураўская парафія','Праваслаўная',''],
+      ['Уздзенская парафія','Рымска-каталіцкая','']
+    ].forEach(([name,confession,note],i)=>{const id='sample'+i;nodes[id]={id,type:'parish',name,confession,note,parent:'archive',children:[]};nodes.archive.children.push(id);});
+    for(let year=1840;year<=1899;year++){
+      if(nodes.p1.children.some(id=>nodes[id].type==='book'&&Number(nodes[id].name)===year))continue;
+      const id='book'+year;nodes[id]={id,type:'book',name:String(year),parent:'p1',children:[]};nodes.p1.children.push(id);
+      if(year%2===0){const rid='act'+year;nodes[rid]={id:rid,type:'record',kind:'birth',number:'1',date:'',name:'Нараджэнне і хрышчэнне',parent:id,variant:'Выпіска',citation:'',text:'Умоўная выпіска для макета. Адзін поўны акт з метрычнай кнігі '+year+' года. Дата падзеі невядомая; год кнігі яе не падмяняе.'};nodes[id].children.push(rid);}
+    }
+    let selected = 'archive', currentParish = null, section = 'overview', directoryQuery = '', directoryPage = 1, filter = 'all', textVariant = '', notice = '', nextId = 20, lastFocus = null;
+    const collectionState = {};
+    const recentMaterials = [];
+    const recent = ['p1','p2'];
+    const pageSize = 6;
+    const expanded = new Set(['p1','s1']);
+    const labels = {archive:'Архіў',parish:'Парафія',book:'Метрычная кніга',settlement:'Населены пункт',material:'Рэвізская казка',record:'Акт',household:'Двор'};
+    const icons = {archive:'library',parish:'church',book:'book-open',settlement:'map-pin',material:'scroll-text',record:'file-text',household:'file-text'};
+    const children = (n,type) => (n.children || []).map(id => nodes[id]).filter(x => !type || x.type === type);
+    const btn = (label,id,cls='da-link') => `<button class="${cls}" data-open="${id}">${label}</button>`;
+    const formBtn = (label,kind,ctx,cls='da-button') => `<button class="${cls}" data-form="${kind}" data-context="${ctx}">${label}</button>`;
+    function chain(id) { const result=[]; while(nodes[id]) { result.unshift(nodes[id]); id=nodes[id].parent; } return result; }
+    function remember() {
+      if(window.openai?.setWidgetState) window.openai.setWidgetState({modelContent:{screen:labels[nodes[selected].type],selection:nodes[selected].name,section,parish:currentParish?nodes[currentParish].name:null,theme:'Цёплы бэжавы і вінны'},privateContent:{selected,currentParish,section,directoryQuery,directoryPage,recent,recentMaterials,collectionState}}).catch(()=>{});
+    }
+    function syncIcons() { if(globalThis.lucide) globalThis.lucide.createIcons({root,attrs:{width:16,height:16}}); }
+    function renderTree() {
+      const parish=nodes[currentParish];
+      $('#da-current').innerHTML=parish?`<div class="da-eyebrow">Рабочая парафія</div>${btn(esc(parish.name),parish.id,'da-current-name')}<p class="da-sub">${esc(parish.confession||'Канфесія не пазначаная')}</p>`:'<p class="da-sub">Выберыце парафію ў каталогу або працягніце нядаўнюю працу.</p>';
+      $('#da-tree').innerHTML=parish?`<div class="da-short-nav">${[['overview','Агляд парафіі',''],['books','Метрычныя кнігі',children(parish,'book').length],['settlements','Населеныя пункты',children(parish,'settlement').length]].map(([key,label,count])=>`<button data-section="${key}" ${selected!=='archive'&&section===key?'aria-current="page"':''}><span>${label}</span><small>${count}</small></button>`).join('')}</div>`:'';
+      const currentMaterial=chain(selected).find(n=>['book','material'].includes(n.type));
+      const materials=recentMaterials.filter(id=>nodes[id]&&id!==currentMaterial?.id&&chain(id).some(n=>n.id===currentParish)).slice(0,3);
+      const recentParishes=recent.filter(id=>nodes[id]?.type==='parish'&&id!==currentParish).slice(0,3);
+      $('#da-recent').hidden=!(parish?materials.length:recentParishes.length);
+      $('#da-recent').innerHTML=parish?`<div class="da-eyebrow">Нядаўна адкрытыя</div>${materials.map(id=>btn(esc((nodes[id].type==='book'?'Кніга ':'Рэвізія · ')+nodes[id].name),id)).join('')}`:`<div class="da-eyebrow">Нядаўнія парафіі</div>${recentParishes.map(id=>btn(esc(nodes[id].name),id)).join('')}`;
+      syncIcons();
+    }
+    function showSection(value) {if(!currentParish)return;selected=currentParish;section=value;notice='';renderTree();renderMain();remember();}
+    function collectionContext() {
+      const n=nodes[selected];const type=n.type==='settlement'?'material':section==='books'?'book':'settlement';
+      return {parent:n,type,key:n.id+':'+type};
+    }
+    function collectionView() {
+      const {key,type}=collectionContext();const state=collectionState[key]||{query:'',page:1};
+      return `<label class="da-search da-catalog-search">${icon('search')}<input id="da-collection-search" type="search" aria-label="${type==='book'?'Пошук кнігі па годзе':'Пошук у спісе'}" placeholder="${type==='book'?'Год кнігі, напрыклад 1843…':type==='material'?'Год або нумар рэвізіі…':'Назва населенага пункта…'}" value="${esc(state.query)}"></label><div id="da-collection-results"></div>`;
+    }
+    function renderCollectionResults() {
+      const target=$('#da-collection-results');if(!target)return;
+      const {parent,type,key}=collectionContext();const state=collectionState[key]||= {query:'',page:1};
+      const search=state.query.trim().toLocaleLowerCase();const rows=children(parent,type).filter(n=>n.name.toLocaleLowerCase().includes(search)).sort((a,b)=>type==='book'?Number(a.name)-Number(b.name):a.name.localeCompare(b.name,'be'));
+      const size=12,pages=Math.max(1,Math.ceil(rows.length/size));state.page=Math.max(1,Math.min(state.page,pages));const start=(state.page-1)*size;
+      const label=type==='book'?'Кніг':type==='settlement'?'Населеных пунктаў':'Рэвізскіх матэрыялаў';
+      target.innerHTML=`<p class="da-sub" role="status">${label}: ${rows.length}${rows.length?' · '+(start+1)+'–'+Math.min(start+size,rows.length):''}</p>${rows.length?type==='book'?`<div class="da-book-grid">${rows.slice(start,start+size).map(n=>btn(`<strong>${esc(n.name)}</strong><small>Актаў: ${children(n).length}</small>`,n.id,'da-book-tile')).join('')}</div>`:`<div class="da-directory">${rows.slice(start,start+size).map(n=>btn(`<span><span class="da-directory-name">${esc(n.name)}</span><span class="da-directory-meta">${type==='settlement'?'Рэвізскіх матэрыялаў':'Двароў'}: ${children(n).length}</span></span><span>→</span>`,n.id,'da-directory-row')).join('')}</div>`:`<p class="da-empty">${search?'Нічога не знойдзена. Паспрабуйце іншы запыт.':'У гэтым спісе пакуль няма матэрыялаў.'}</p>`}<nav class="da-pagination" aria-label="Старонкі спіса"><button class="da-button" data-collection-page="${state.page-1}" ${state.page===1?'disabled':''}>Папярэдняя</button><span class="da-sub">Старонка ${state.page} / ${pages}</span><button class="da-button" data-collection-page="${state.page+1}" ${state.page===pages?'disabled':''}>Далей →</button></nav>`;
+    }
+    function renderDirectoryResults() {
+      const target=$('#da-directory-results');if(!target)return;
+      const search=directoryQuery.trim().toLocaleLowerCase();
+      const parishes=children(nodes.archive).filter(p=>[p.name,p.alternative,p.confession].filter(Boolean).join(' ').toLocaleLowerCase().includes(search)).sort((a,b)=>a.name.localeCompare(b.name,'be')||a.id.localeCompare(b.id));
+      const pages=Math.max(1,Math.ceil(parishes.length/pageSize));directoryPage=Math.min(directoryPage,pages);
+      const start=(directoryPage-1)*pageSize;
+      target.innerHTML=`<p class="da-sub" role="status">${search?'Знойдзена':'Усяго парафій'}: ${parishes.length}</p>${parishes.length?`<div class="da-directory">${parishes.slice(start,start+pageSize).map(p=>`<button class="da-directory-row" data-open="${p.id}"><span><span class="da-directory-name">${esc(p.name)}</span><span class="da-directory-meta">${esc(p.confession||'Канфесія не пазначаная')}${p.note?' · '+esc(p.note):''}</span><span class="da-directory-meta">Кнігі: ${children(p,'book').length} · Населеныя пункты: ${children(p,'settlement').length}${p.alternative?' · '+esc(p.alternative):''}</span></span><span aria-hidden="true">→</span></button>`).join('')}</div>`:'<p class="da-empty">Парафій з такой назвай не знойдзена. Паспрабуйце іншую назву.</p>'}<nav class="da-pagination" aria-label="Старонкі каталога парафій"><button class="da-button" data-directory-page="${directoryPage-1}" ${directoryPage===1?'disabled':''}>Папярэдняя</button><span class="da-sub">${directoryPage} / ${pages}</span><button class="da-button" data-directory-page="${directoryPage+1}" ${directoryPage===pages?'disabled':''}>Далей →</button></nav>`;
+    }
+    function parentButton(n) {
+      let button='';
+      if(n.type==='parish')button=section==='overview'?btn('← Да спіса парафій','archive','da-button'):btn('← Да парафіі',n.id,'da-button');
+      if(n.type==='book')button='<button class="da-button" data-section="books">← Да спіса кніг</button>';
+      if(n.type==='record')button=btn('← Да кнігі',n.parent,'da-button');
+      if(n.type==='settlement')button='<button class="da-button" data-section="settlements">← Да спіса населеных пунктаў</button>';
+      if(n.type==='material')button=btn('← Да населенага пункта',n.parent,'da-button');
+      if(n.type==='household')button=btn('← Да рэвізскай казкі',n.parent,'da-button');
+      return button?`<nav class="da-parent" aria-label="Вяртанне да бацькоўскага ўзроўню">${button}</nav>`:'';
+    }
+    function pageHead(n,action='') {
+      const title=n.type==='book'?`Метрычная кніга ${n.name}`:n.type==='record'||n.type==='household'?`${n.name}${n.number?' № '+n.number:''}`:n.name;
+      return `${parentButton(n)}<nav class="da-crumbs" aria-label="Шлях у архіве">${chain(n.id).map((a,i)=>`${i?'<span> / </span>':''}${i===chain(n.id).length-1?`<span aria-current="page">${esc(a.name)}</span>`:btn(esc(a.name),a.id)}`).join('')}</nav><div class="da-page-head"><div><div class="da-eyebrow">${labels[n.type]}</div><h1>${esc(title)}</h1><p class="da-sub">${n.type==='archive'?'Кнігі і рэвізскія матэрыялы ў кантэксце сваіх парафій':n.confession?esc(n.confession):n.parent?esc(nodes[n.parent].name):''}</p></div><div class="da-actions">${action}</div></div>`;
+    }
+    function parishContents(n) {
+      const books=children(n,'book'), places=children(n,'settlement');
+      return `<div class="da-card-columns"><section class="da-card-section"><h2>Метрычныя кнігі</h2><span class="da-overview-number">${books.length}</span><p class="da-sub">${books.length?Math.min(...books.map(b=>Number(b.name)))+'–'+Math.max(...books.map(b=>Number(b.name)))+' гады':'Кніг пакуль няма'}</p><div class="da-overview-actions" style="margin-top:20px"><button class="da-button" data-section="books">Усе кнігі →</button>${formBtn('+ Дадаць кнігу','book',n.id,'da-link')}</div></section><section class="da-card-section"><h2>Населеныя пункты</h2><span class="da-overview-number">${places.length}</span><p class="da-sub">Рэвізскія казкі і двары — у сваіх населеных пунктах</p><div class="da-overview-actions" style="margin-top:20px"><button class="da-button" data-section="settlements">Усе населеныя пункты →</button>${formBtn('+ Дадаць населены пункт','settlement',n.id,'da-link')}</div></section></div>`;
+    }
+    function recordList(n) {
+      const rows=children(n).filter(r=>filter==='all'||r.kind===filter);
+      return `${n.type==='book'?`<div class="da-tabs" aria-label="Адбор па тыпе акта">${[['all','Усе акты'],['birth','Нараджэнні'],['marriage','Шлюбы'],['death','Смерці']].map(([key,label])=>`<button class="da-tab" aria-pressed="${filter===key}" data-filter="${key}">${label}</button>`).join('')}</div>`:''}<p class="da-sub" style="margin-top:13px" role="status">${n.type==='book'?'Актаў':'Двароў'}: ${rows.length}</p>${rows.length?rows.map(r=>btn(`<div class="da-record-title"><span>${esc(r.name)}${r.number?' № '+esc(r.number):' · без нумара'}</span><small>${esc(r.date||'Дата невядомая')}</small></div><div class="da-excerpt">${esc(r.text.slice(0,135))}${r.text.length>135?'…':''}</div><small>${r.citation?esc(r.citation):'Архіўная спасылка не дададзеная'}</small>`,r.id,'da-record')).join(''):'<p class="da-empty">У гэтым спісе яшчэ няма запісаў.</p>'}`;
+    }
+    function renderMain() {
+      const n=nodes[selected]; let content='';
+      if(n.type==='archive') content=pageHead(n,formBtn('+ Парафія','parish','archive','da-button da-primary'))+`<label class="da-search da-catalog-search">${icon('search')}<input id="da-catalog-search" type="search" aria-label="Пошук парафіі па асноўнай або альтэрнатыўнай назве" placeholder="Назва парафіі або яе альтэрнатыўная назва…" value="${esc(directoryQuery)}"></label><div id="da-directory-results"></div>`;
+      if(n.type==='parish') {
+        if(section==='overview')content=pageHead(n,formBtn('Рэдагаваць парафію','edit-parish',n.id))+`<div class="da-parish-card">${parishContents(n)}</div>`;
+        else content=pageHead({...n,name:section==='books'?'Метрычныя кнігі':'Населеныя пункты',confession:n.name},formBtn(section==='books'?'+ Дадаць кнігу':'+ Дадаць населены пункт',section==='books'?'book':'settlement',n.id,'da-button da-primary'))+collectionView();
+      }
+      if(n.type==='book'||n.type==='material') content=pageHead(n,formBtn(n.type==='book'?'+ Дадаць акт':'+ Дадаць двор',n.type==='book'?'record':'household',n.id,'da-button da-primary'))+recordList(n);
+      if(n.type==='settlement') content=pageHead(n,formBtn('+ Рэвізская казка','material',n.id,'da-button da-primary'))+`<div class="da-section-head"><h2>Рэвізскія казкі</h2></div>`+collectionView();
+      if(n.type==='record'||n.type==='household') {
+        const variants = n.texts || {[n.variant]:n.text};
+        if(!variants[textVariant]) textVariant=Object.keys(variants)[0];
+        content=pageHead(n,formBtn('Рэдагаваць','edit-record',n.id))+`<div class="da-meta"><div><span>Дата</span><br>${esc(n.date||'Невядомая')}</div><div><span>Тэкставыя варыянты</span><br>${Object.keys(variants).length}</div></div><article class="da-reading"><div class="da-tabs" aria-label="Варыянты тэксту">${Object.keys(variants).map(v=>`<button class="da-tab" data-variant="${esc(v)}" aria-pressed="${v===textVariant}">${esc(v)}</button>`).join('')}</div><div class="da-transcript">${esc(variants[textVariant])}</div></article><section><div class="da-eyebrow">Архіўная спасылка гэтага запісу</div><p style="margin-top:8px">${esc(n.citation)||'Не дададзеная'}</p></section><div class="da-section-head"><small>Умоўны тэкст для праверкі чытальнасці</small></div>`;
+      }
+      $('#da-main').innerHTML=(notice?`<p class="da-message" role="status">${esc(notice)}</p>`:'')+content;
+      if(n.type==='archive')renderDirectoryResults();
+      renderCollectionResults();
+      syncIcons();
+    }
+    function open(id) {
+      if(!nodes[id])return;
+      const parish=chain(id).find(n=>n.type==='parish');
+      if(parish){currentParish=parish.id;const i=recent.indexOf(parish.id);if(i>=0)recent.splice(i,1);recent.unshift(parish.id);recent.splice(3);}
+      if(nodes[id].type==='parish')section='overview';
+      else if(chain(id).some(n=>n.type==='book'))section='books';
+      else if(chain(id).some(n=>n.type==='settlement'))section='settlements';
+      const material=chain(id).find(n=>['book','material'].includes(n.type));
+      if(material){const i=recentMaterials.indexOf(material.id);if(i>=0)recentMaterials.splice(i,1);recentMaterials.unshift(material.id);recentMaterials.splice(4);}
+      selected=id;filter='all';textVariant='';notice='';renderTree();renderMain();remember();
+    }
+    function closeForm() { $('#da-overlay').hidden=true; $('#da-overlay').innerHTML=''; $('#da-main').inert=false; $('#da-sidebar').inert=false; root.querySelector('.da-top').inert=false; if(lastFocus?.isConnected) lastFocus.focus(); }
+    function field(label,name,value='',extra='') { return `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`; }
+    function showForm(kind,ctx) {
+      lastFocus=document.activeElement;
+      const n=nodes[ctx]||nodes.archive;
+      let title='', fields='',parentLabel='';
+      if(kind==='parish'||kind==='edit-parish') { title=kind==='parish'?'Новая парафія':'Рэдагаваць парафію';fields=field('Назва па-беларуску *','name',kind==='edit-parish'?n.name:'','required')+field('Канфесія','confession',kind==='edit-parish'?n.confession:'')+`<details><summary>Альтэрнатыўная назва і заўвага</summary>${field('Альтэрнатыўная назва','alternative',n.alternative||'')}<label>Заўвага<textarea name="note" rows="2">${esc(n.note||'')}</textarea></label></details>`; }
+      if(kind==='book') {title='Новая метрычная кніга';parentLabel=n.name;fields=field('Каляндарны год *','year','','type="number" min="1" max="9999" required');}
+      if(kind==='settlement') {title='Новы населены пункт';parentLabel=n.name;fields=field('Назва па-беларуску *','name','','required')+field('Тып населенага пункта','settlement_type','','placeholder="Напрыклад, вёска"');}
+      if(kind==='material') {title='Новая рэвізская казка';parentLabel=n.name;fields=field('Год · неабавязкова','year','','type="number" min="1" max="9999"')+field('Нумар рэвізіі · неабавязкова','revision','','placeholder="Напрыклад, X"');}
+      if(['record','household','edit-record'].includes(kind)) {
+        const edit=kind==='edit-record', household=kind==='household'||n.type==='household';
+        title=edit?'Рэдагаваць запіс':household?'Новы двор':'Новы поўны акт';parentLabel=edit?nodes[n.parent].name:n.name;
+        fields=household?'':`<label>Тып акта *<select name="kind" required><option value="">Выберыце тып</option>${[['birth','Нараджэнне і хрышчэнне'],['marriage','Шлюб'],['death','Смерць і пахаванне']].map(([key,label])=>`<option value="${key}" ${edit&&n.kind===key?'selected':''}>${label}</option>`).join('')}</select></label>`;
+        fields+=`<label>Варыянт тэксту<select name="variant">${['Транскрыпцыя','Пераклад','Выпіска'].map(v=>`<option ${edit&&n.variant===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Поўны тэкст *<textarea name="text" rows="7" required>${edit?esc(n.text):''}</textarea></label><label>Архіўная спасылка · неабавязкова<textarea name="citation" rows="2">${edit?esc(n.citation):''}</textarea></label><details><summary>Гістарычны нумар</summary>${field('Нумар · неабавязкова','number',edit?n.number:'')}</details>`;
+      }
+      $('#da-overlay').innerHTML=`<section class="da-dialog" role="dialog" aria-modal="true" aria-labelledby="da-dialog-title" aria-describedby="da-dialog-description"><div class="da-dialog-head"><div><h2 id="da-dialog-title">${title}</h2><p class="da-sub" style="margin-top:7px" id="da-dialog-description">${esc(parentLabel||'Слоўнік парафій')}</p></div><button class="da-button" type="button" data-close aria-label="Закрыць форму">×</button></div><form id="da-demo-form"><div class="da-fields">${fields}</div><div class="da-dialog-foot"><button type="button" class="da-button" data-close>Адмяніць</button><button class="da-button da-primary" type="submit">Захаваць у макеце</button></div></form></section>`;
+      $('#da-overlay').hidden=false;
+      $('#da-main').inert=true; $('#da-sidebar').inert=true; root.querySelector('.da-top').inert=true;
+      $('#da-overlay').querySelector('input,select,textarea').focus();
+      $('#da-demo-form').onsubmit = (event) => {
+        event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
+        if(['record','household','edit-record'].includes(kind)&&!data.text.trim()) { const t=event.currentTarget.elements.text;t.setCustomValidity('Дадайце непусты тэкст.');t.reportValidity();t.oninput=()=>t.setCustomValidity('');return; }
+        if(kind==='book') { const existing=children(n,'book').find(b=>Number(b.name)===Number(data.year)); if(existing) {const y=event.currentTarget.elements.year;y.setCustomValidity('Кніга за гэты год ужо ёсць у парафіі.');y.reportValidity();y.oninput=()=>y.setCustomValidity('');return;} }
+        let target=n.id;
+        if(kind==='edit-parish') Object.assign(n,{name:data.name,confession:data.confession,alternative:data.alternative,note:data.note});
+        else if(kind==='edit-record') { n.texts={...(n.texts||{[n.variant]:n.text}),[data.variant]:data.text};Object.assign(n,{text:data.text,variant:data.variant,citation:data.citation,number:data.number});if(data.kind){n.kind=data.kind;n.name={birth:'Нараджэнне і хрышчэнне',marriage:'Шлюб',death:'Смерць і пахаванне'}[data.kind];} }
+        else {
+          const id='demo'+nextId++, type={parish:'parish',book:'book',settlement:'settlement',material:'material',record:'record',household:'household'}[kind];
+          let name=data.name||data.year||'Год невядомы';if(kind==='material'&&data.revision)name+=' · '+data.revision+' рэвізія';if(kind==='record')name={birth:'Нараджэнне і хрышчэнне',marriage:'Шлюб',death:'Смерць і пахаванне'}[data.kind];if(kind==='household')name='Двор';
+          nodes[id]={...data,id,type,name,parent:n.id,children:[]};n.children.push(id);target=id;
+        }
+        closeForm();open(target);notice='Захавана толькі ў гэтым макеце. Рабочы архіў не змяняўся.';renderMain();
+      };
+    }
+    root.addEventListener('click',event=>{
+      const b=event.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-open'))open(b.dataset.open);
+      if(b.hasAttribute('data-section'))showSection(b.dataset.section);
+      if(b.hasAttribute('data-form'))showForm(b.dataset.form,b.dataset.context||'archive');
+      if(b.hasAttribute('data-close'))closeForm();
+      if(b.hasAttribute('data-filter')){filter=b.dataset.filter;renderMain();remember();}
+      if(b.hasAttribute('data-variant')){textVariant=b.dataset.variant;renderMain();remember();}
+      if(b.hasAttribute('data-directory-page')&&!b.disabled){directoryPage=Number(b.dataset.directoryPage);renderDirectoryResults();remember();}
+      if(b.hasAttribute('data-collection-page')&&!b.disabled){const {key}=collectionContext();collectionState[key].page=Number(b.dataset.collectionPage);renderCollectionResults();remember();}
+    });
+    root.addEventListener('keydown',event=>{
+      if($('#da-overlay').hidden)return;
+      if(event.key==='Escape'){event.preventDefault();closeForm();}
+      if(event.key==='Tab'){
+        const focusable=[...$('#da-overlay').querySelectorAll('button,input,select,textarea,summary')].filter(el=>el.getClientRects().length&&!el.disabled);
+        const first=focusable[0],last=focusable.at(-1);
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+      }
+    });
+    root.addEventListener('input',event=>{if(event.target.id==='da-catalog-search'){directoryQuery=event.target.value;directoryPage=1;renderDirectoryResults();remember();}});
+    root.addEventListener('input',event=>{if(event.target.id==='da-collection-search'){const {key}=collectionContext();collectionState[key]={query:event.target.value,page:1};renderCollectionResults();remember();}});
+    $('#da-nav-toggle').addEventListener('click',()=>{const hidden=$('#da-sidebar').classList.toggle('da-mobile-hidden');$('#da-nav-toggle').setAttribute('aria-expanded',String(!hidden));});
+    function restore(state) {
+      const saved=state?.privateContent;if(!saved)return;
+      if(nodes[saved.selected])selected=saved.selected;
+      currentParish=nodes[saved.currentParish]?.type==='parish'?saved.currentParish:chain(selected).find(n=>n.type==='parish')?.id||null;
+      section=['overview','books','settlements'].includes(saved.section)?saved.section:'overview';
+      if(Array.isArray(saved.recent))recent.splice(0,recent.length,...saved.recent.filter(id=>nodes[id]?.type==='parish').slice(0,3));
+      if(Array.isArray(saved.recentMaterials))recentMaterials.splice(0,recentMaterials.length,...saved.recentMaterials.filter(id=>['book','material'].includes(nodes[id]?.type)).slice(0,4));
+      if(saved.collectionState&&typeof saved.collectionState==='object')for(const [key,value]of Object.entries(saved.collectionState)){if(value&&typeof value.query==='string'&&Number.isInteger(value.page)&&value.page>0)collectionState[key]={query:value.query,page:value.page};}
+      directoryQuery=typeof saved.directoryQuery==='string'?saved.directoryQuery:'';directoryPage=Number.isInteger(saved.directoryPage)&&saved.directoryPage>0?saved.directoryPage:1;
+      renderTree();renderMain();
+    }
+    renderTree();renderMain();restore(window.openai?.widgetState);
+    
+    window.addEventListener('openai:set_globals',event=>restore(event.detail?.globals?.widgetState));
+    const design={wine:'#792c3d',background:'#f3ede3',paper:'#fcf9f3'};
+    if(globalThis.Tweak){const t=new Tweak({container:root,onChange:()=>{root.style.setProperty('--da-wine',design.wine);root.style.setProperty('--da-bg',design.background);root.style.setProperty('--da-paper',design.paper);}});t.addColorPicker(design,'wine',{label:'Вінны акцэнт',reference:'--da-wine'});t.addColorPicker(design,'background',{label:'Цёплая аснова',reference:'--da-bg'});t.addColorPicker(design,'paper',{label:'Паверхня зместу',reference:'--da-paper'});}
+  })();
+  </script>
+</div>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
@@ -20,11 +21,11 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticatedAs($user);
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('archive.parishes.index', absolute: false));
 
-    $this->get(route('dashboard'))
+    $this->get(route('archive.parishes.index'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Dashboard'));
+        ->assertInertia(fn (Assert $page) => $page->component('archive/Parishes'));
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -99,3 +100,47 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('authenticated users opening login are redirected to the parish directory', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get(route('login'));
+
+    $response->assertRedirect(route('archive.parishes.index'));
+});
+
+test('login preserves the intended archive destination and query', function () {
+    $user = User::factory()->create();
+    $destination = route('archive.parishes.index', ['page' => 2, 'search' => 'Нясвіж']);
+    $this->get($destination)->assertRedirect(route('login'));
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect($destination);
+});
+
+test('password recovery pages are unavailable', function (string $url) {
+    $this->get($url)->assertNotFound();
+})->with(['/forgot-password', '/reset-password/token']);
+
+test('password recovery submissions are unavailable', function (string $url) {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    $this->post($url, [
+        'email' => $user->email,
+        'token' => 'unused-token',
+        'password' => 'changed-password',
+        'password_confirmation' => 'changed-password',
+    ])->assertNotFound();
+
+    Notification::assertNothingSent();
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+        'password' => $user->password,
+    ]);
+})->with(['/forgot-password', '/reset-password']);

@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Confession;
+use App\Enums\SettlementType;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +42,10 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+            ],
+            'archiveOptions' => fn (): array => [
+                'confessions' => array_column(Confession::cases(), 'value'),
+                'settlementTypes' => array_map(fn (SettlementType $type): array => ['value' => $type->value, 'label' => $type->label()], SettlementType::cases()),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
