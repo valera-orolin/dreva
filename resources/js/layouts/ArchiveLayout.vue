@@ -18,6 +18,8 @@ import type {
 const page = usePage();
 const {
     parish,
+    surnameDirectory,
+    surnameList,
     directory,
     bookList,
     bookPage,
@@ -75,6 +77,15 @@ const materialTitle = computed(() => {
     return year;
 });
 const parent = computed(() => {
+    if (page.component === 'archive/Surname')
+        return {
+            href: parish.value
+                ? surnameList(parish.value.id)
+                : surnameDirectory(),
+            label: 'Да спіса прозвішчаў',
+        };
+    if (page.component === 'archive/ParishSurnames' && parish.value)
+        return { href: parishPage(parish.value.id), label: 'Да парафіі' };
     if (record.value?.metric_book_id && book.value)
         return { href: bookPage(book.value.id), label: 'Да кнігі' };
     if (record.value?.revision_material_id && material.value)
@@ -120,6 +131,13 @@ const parent = computed(() => {
                 ><DrevaBrand
             /></Link>
             <div class="flex flex-wrap items-center gap-4">
+                <nav
+                    aria-label="Агульныя каталогі"
+                    class="flex flex-wrap gap-4"
+                >
+                    <Link :href="allParishes()">Усе парафіі</Link>
+                    <Link :href="surnameDirectory()">Усе прозвішчы</Link>
+                </nav>
                 <Link :href="logout()" as="button" class="text-sm underline"
                     >Выйсці</Link
                 >
@@ -141,11 +159,29 @@ const parent = computed(() => {
                     class="mb-6 flex flex-wrap gap-2 text-xs"
                 >
                     <Link :href="allParishes()">Усе парафіі</Link
+                    ><template
+                        v-if="
+                            page.component === 'archive/Surnames' ||
+                            (page.component === 'archive/Surname' && !parish)
+                        "
+                        ><span aria-hidden="true">/</span
+                        ><Link :href="surnameDirectory()"
+                            >Усе прозвішчы</Link
+                        ></template
                     ><template v-if="parish"
                         ><span aria-hidden="true">/</span
                         ><Link :href="parishPage(parish.id)">{{
                             parish.name_be
                         }}</Link
+                        ><template
+                            v-if="
+                                page.component === 'archive/ParishSurnames' ||
+                                page.component === 'archive/Surname'
+                            "
+                            ><span aria-hidden="true">/</span
+                            ><Link :href="surnameList(parish.id)"
+                                >Прозвішчы</Link
+                            ></template
                         ><template v-if="isMetricContext"
                             ><span aria-hidden="true">/</span
                             ><Link :href="bookList(parish.id)"
@@ -186,6 +222,45 @@ const parent = computed(() => {
                         ><span class="text-primary" aria-current="page">{{
                             record.revision_material_id ? 'Двор' : 'Акт'
                         }}</span></template
+                    >
+                </nav>
+                <nav
+                    v-if="parish"
+                    aria-label="Раздзелы парафіі"
+                    class="archive-tabs mb-6"
+                >
+                    <Link
+                        :href="parishPage(parish.id)"
+                        class="archive-tab"
+                        :aria-current="
+                            page.component === 'archive/Parish'
+                                ? 'page'
+                                : undefined
+                        "
+                        >Агляд парафіі</Link
+                    >
+                    <Link
+                        :href="bookList(parish.id)"
+                        class="archive-tab"
+                        :aria-current="isMetricContext ? 'page' : undefined"
+                        >Метрычныя кнігі</Link
+                    >
+                    <Link
+                        :href="settlementList(parish.id)"
+                        class="archive-tab"
+                        :aria-current="isRevisionContext ? 'page' : undefined"
+                        >Населеныя пункты</Link
+                    >
+                    <Link
+                        :href="surnameList(parish.id)"
+                        class="archive-tab"
+                        :aria-current="
+                            page.component === 'archive/ParishSurnames' ||
+                            page.component === 'archive/Surname'
+                                ? 'page'
+                                : undefined
+                        "
+                        >Прозвішчы</Link
                     >
                 </nav>
                 <slot />

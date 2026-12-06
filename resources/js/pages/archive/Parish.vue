@@ -8,6 +8,7 @@ import BookForm from '@/components/archive/BookForm.vue';
 import SettlementForm from '@/components/archive/SettlementForm.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
 import { useArchiveNavigation } from '@/composables/useArchiveNavigation';
+import { index as surnameIndex } from '@/routes/archive/parish-surnames';
 import { destroy } from '@/routes/archive/parishes';
 import ConfirmDeletion from '@/components/archive/ConfirmDeletion.vue';
 import type { Parish } from '@/types/archive';
@@ -63,6 +64,9 @@ function remove() {
                 >Выдаліць парафію</ConfirmDeletion
             >
         </Heading>
+        <Link :href="surnameIndex(parish.id)" class="archive-button"
+            >Прозвішчы парафіі ({{ parish.surnames_count ?? 0 }}) →</Link
+        >
         <div
             class="archive-paper grid"
             :class="

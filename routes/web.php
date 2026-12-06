@@ -4,8 +4,10 @@ use App\Http\Controllers\ArchiveRecordController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\MetricBookController;
 use App\Http\Controllers\ParishController;
+use App\Http\Controllers\ParishSurnameController;
 use App\Http\Controllers\RevisionMaterialController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\SurnameController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +18,16 @@ Route::get('/', fn (): RedirectResponse => to_route('archive.parishes.index'))
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::prefix('archive')->name('archive.')->group(function (): void {
+        Route::resource('surnames', SurnameController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+        Route::prefix('parishes/{parish}/surnames')->name('parish-surnames.')->scopeBindings()->controller(ParishSurnameController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('/attach', 'attach')->name('attach');
+            Route::get('/export', 'export')->name('export');
+            Route::get('/{surname}', 'show')->name('show');
+            Route::patch('/{surname}', 'update')->name('update');
+            Route::delete('/{surname}', 'destroy')->name('destroy');
+        });
         Route::resource('parishes', ParishController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::get('parishes/{parish}/books', [ParishController::class, 'books'])->name('parishes.books');
         Route::get('parishes/{parish}/settlements', [SettlementController::class, 'index'])->name('settlements.index');

@@ -6,6 +6,7 @@ use Database\Factories\ParishFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** @property list<array{confession: string, from_year?: int|null}>|null $confessions */
@@ -16,12 +17,18 @@ class Parish extends Model
     use HasFactory;
 
     /** @var list<string> */
-    protected $withCount = ['books', 'settlements'];
+    protected $withCount = ['books', 'settlements', 'surnames'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return ['alternative_names' => 'array', 'confessions' => 'array'];
+    }
+
+    /** @return BelongsToMany<Surname, $this> */
+    public function surnames(): BelongsToMany
+    {
+        return $this->belongsToMany(Surname::class);
     }
 
     /** @return HasMany<MetricBook, $this> */

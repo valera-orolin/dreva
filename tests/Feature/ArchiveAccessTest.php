@@ -4,6 +4,7 @@ use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use App\Models\RevisionMaterial;
 use App\Models\Settlement;
+use App\Models\Surname;
 use App\Models\User;
 
 beforeEach(function () {
@@ -20,7 +21,20 @@ test('guests and unverified accounts cannot read or mutate any archive surface',
         $this->actingAs(User::factory()->unverified()->create());
     }
     $destination = route($unverified ? 'verification.notice' : 'login');
+    $surname = Surname::factory()->hasAttached($book->parish)->create(['name_be' => 'PRIVATE_SURNAME']);
     $requests = [
+        ['get', route('archive.surnames.index'), []],
+        ['get', route('archive.surnames.show', $surname), []],
+        ['post', route('archive.surnames.store'), ['name_be' => 'Injected', 'alternative_names' => []]],
+        ['patch', route('archive.surnames.update', $surname), ['name_be' => 'Injected', 'alternative_names' => []]],
+        ['delete', route('archive.surnames.destroy', $surname), ['confirmed' => true]],
+        ['get', route('archive.parish-surnames.index', $book->parish_id), []],
+        ['get', route('archive.parish-surnames.show', [$book->parish_id, $surname]), []],
+        ['get', route('archive.parish-surnames.export', [$book->parish_id, 'language' => 'be']), []],
+        ['post', route('archive.parish-surnames.store', $book->parish_id), ['name_be' => 'Injected', 'alternative_names' => []]],
+        ['post', route('archive.parish-surnames.attach', $book->parish_id), ['surname_id' => $surname->id]],
+        ['patch', route('archive.parish-surnames.update', [$book->parish_id, $surname]), ['name_be' => 'Injected', 'alternative_names' => []]],
+        ['delete', route('archive.parish-surnames.destroy', [$book->parish_id, $surname]), ['confirmed' => true]],
         ['get', route('archive.parishes.index'), []],
         ['get', route('archive.parishes.show', $book->parish_id), []],
         ['get', route('archive.parishes.books', $book->parish_id), []],
@@ -52,8 +66,11 @@ test('guests and unverified accounts cannot read or mutate any archive surface',
     ];
     foreach ($requests as [$method, $url, $payload]) {
         $response = $this->{$method}($url, $payload);
-        $response->assertRedirect($destination)->assertDontSee('PRIVATE_ARCHIVE_TEXT')->assertDontSee('PRIVATE_HOUSEHOLD_TEXT');
+        $response->assertRedirect($destination)->assertDontSee('PRIVATE_ARCHIVE_TEXT')->assertDontSee('PRIVATE_HOUSEHOLD_TEXT')->assertDontSee('PRIVATE_SURNAME');
     }
+    $this->assertDatabaseCount('surnames', 1);
+    expect($surname->fresh()->name_be)->toBe('PRIVATE_SURNAME');
+    expect($surname->parishes()->count())->toBe(1);
     $this->assertDatabaseCount('archive_records', 2);
     expect($record->fresh()->texts)->toBe(['transcription' => 'PRIVATE_ARCHIVE_TEXT']);
     expect($household->fresh()->texts)->toBe(['transcription' => 'PRIVATE_HOUSEHOLD_TEXT']);

@@ -7,6 +7,7 @@ export type ArchiveOptions = {
     settlementTypes: { value: string; label: string }[];
 };
 export type Parish = {
+    surnames_count?: number;
     books_count?: number;
     settlements_count?: number;
     id: number;
@@ -117,3 +118,12 @@ export function confessionSummary(parish: Parish): string {
               .join(' · ')
         : 'Канфесія не пазначаная';
 }
+
+export type Surname = {
+    id: number;
+    name_be: string | null;
+    name_ru: string | null;
+    name_pl: string | null;
+    alternative_names: { name: string; language?: string | null }[];
+    parishes?: Parish[];
+};

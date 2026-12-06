@@ -1,3 +1,5 @@
+import { index as surnameIndex } from '@/routes/archive/surnames';
+import { index as parishSurnameIndex } from '@/routes/archive/parish-surnames';
 import { usePage } from '@inertiajs/vue3';
 import { computed, reactive } from 'vue';
 import { show as showBook } from '@/routes/archive/books';
@@ -32,21 +34,28 @@ export function rememberArchiveList(
     context: ArchiveContext = {},
 ) {
     const key =
-        component === 'archive/Parishes'
-            ? 'directory'
-            : component === 'archive/Books' && context.parishId
-              ? `parish-${context.parishId}-books`
-              : component === 'archive/Book' && context.bookId
-                ? `book-${context.bookId}`
-                : component === 'archive/Settlements' && context.parishId
-                  ? `parish-${context.parishId}-settlements`
-                  : component === 'archive/Settlement' && context.settlementId
-                    ? `settlement-${context.settlementId}`
-                    : component === 'archive/Materials' && context.settlementId
-                      ? `settlement-${context.settlementId}-materials`
-                      : component === 'archive/Material' && context.materialId
-                        ? `material-${context.materialId}`
-                        : null;
+        component === 'archive/Surnames'
+            ? 'surnames'
+            : component === 'archive/ParishSurnames' && context.parishId
+              ? `parish-${context.parishId}-surnames`
+              : component === 'archive/Parishes'
+                ? 'directory'
+                : component === 'archive/Books' && context.parishId
+                  ? `parish-${context.parishId}-books`
+                  : component === 'archive/Book' && context.bookId
+                    ? `book-${context.bookId}`
+                    : component === 'archive/Settlements' && context.parishId
+                      ? `parish-${context.parishId}-settlements`
+                      : component === 'archive/Settlement' &&
+                          context.settlementId
+                        ? `settlement-${context.settlementId}`
+                        : component === 'archive/Materials' &&
+                            context.settlementId
+                          ? `settlement-${context.settlementId}-materials`
+                          : component === 'archive/Material' &&
+                              context.materialId
+                            ? `material-${context.materialId}`
+                            : null;
     if (key)
         lists[key] = Object.fromEntries(
             new URL(url, 'http://archive.local').searchParams,
@@ -89,6 +98,11 @@ export function useArchiveNavigation() {
         materialShow(id, { query: lists[`material-${id}`] ?? {} });
 
     return {
+        surnameDirectory: () => surnameIndex({ query: lists.surnames ?? {} }),
+        surnameList: (id: number) =>
+            parishSurnameIndex(id, {
+                query: lists[`parish-${id}-surnames`] ?? {},
+            }),
         material,
         parish,
         settlement,
