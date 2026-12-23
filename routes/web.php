@@ -18,42 +18,47 @@ Route::get('/', fn (): RedirectResponse => to_route('archive.parishes.index'))
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('archive')->name('archive.')->group(function (): void {
         Route::resource('surnames', SurnameController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-        Route::prefix('parishes/{parish}/surnames')->name('parish-surnames.')->scopeBindings()->controller(ParishSurnameController::class)->group(function (): void {
-            Route::get('/', 'index')->name('index');
-            Route::post('/', 'store')->name('store');
-            Route::post('/attach', 'attach')->name('attach');
-            Route::get('/export', 'export')->name('export');
-            Route::get('/{surname}', 'show')->name('show');
-            Route::patch('/{surname}', 'update')->name('update');
-            Route::delete('/{surname}', 'destroy')->name('destroy');
+        Route::scopeBindings()->group(function (): void {
+            Route::prefix('parishes/{parish}/surnames')->name('parish-surnames.')->controller(ParishSurnameController::class)->group(function (): void {
+                Route::post('/attach', 'attach')->name('attach');
+                Route::get('/export', 'export')->name('export');
+                Route::patch('/{surname}', 'update')->name('update');
+            });
+            Route::resource('parishes.surnames', ParishSurnameController::class)
+                ->only(['index', 'store', 'show', 'destroy'])
+                ->names('parish-surnames');
         });
         Route::resource('parishes', ParishController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::get('parishes/{parish}/books', [ParishController::class, 'books'])->name('parishes.books');
+
+        Route::get('parishes/{parish}/settlements/export', [SettlementController::class, 'export'])->name('settlements.export');
+        Route::resource('parishes.settlements', SettlementController::class)
+            ->only(['index', 'store', 'show', 'destroy'])
+            ->shallow()
+            ->names('settlements');
+        Route::patch('settlements/{settlement}', [SettlementController::class, 'update'])->name('settlements.update');
+
+        Route::resource('settlements.materials', RevisionMaterialController::class)
+            ->only(['index', 'store', 'show', 'destroy'])
+            ->shallow()
+            ->names('materials');
+        Route::patch('materials/{material}', [RevisionMaterialController::class, 'update'])->name('materials.update');
+
+        Route::resource('materials.households', HouseholdController::class)
+            ->only(['store', 'show', 'destroy'])
+            ->parameters(['households' => 'record'])
+            ->names('households');
+        Route::patch('materials/{material}/households/{record}', [HouseholdController::class, 'update'])->name('households.update');
+
         Route::post('books/{book}/import', [MetricBookController::class, 'importRecords'])->name('books.import');
         Route::post('books/{book}/import/preview', [MetricBookController::class, 'previewImport'])->name('books.import-preview');
-        Route::get('parishes/{parish}/settlements', [SettlementController::class, 'index'])->name('settlements.index');
-        Route::get('parishes/{parish}/settlements/export', [SettlementController::class, 'export'])->name('settlements.export');
-        Route::post('parishes/{parish}/settlements', [SettlementController::class, 'store'])->name('settlements.store');
-        Route::get('settlements/{settlement}', [SettlementController::class, 'show'])->name('settlements.show');
-        Route::patch('settlements/{settlement}', [SettlementController::class, 'update'])->name('settlements.update');
-        Route::delete('settlements/{settlement}', [SettlementController::class, 'destroy'])->name('settlements.destroy');
-        Route::get('settlements/{settlement}/materials', [RevisionMaterialController::class, 'index'])->name('materials.index');
-        Route::post('settlements/{settlement}/materials', [RevisionMaterialController::class, 'store'])->name('materials.store');
-        Route::get('materials/{material}', [RevisionMaterialController::class, 'show'])->name('materials.show');
-        Route::patch('materials/{material}', [RevisionMaterialController::class, 'update'])->name('materials.update');
-        Route::delete('materials/{material}', [RevisionMaterialController::class, 'destroy'])->name('materials.destroy');
-        Route::post('materials/{material}/households', [HouseholdController::class, 'store'])->name('households.store');
-        Route::get('materials/{material}/households/{record}', [HouseholdController::class, 'show'])->name('households.show');
-        Route::patch('materials/{material}/households/{record}', [HouseholdController::class, 'update'])->name('households.update');
-        Route::delete('materials/{material}/households/{record}', [HouseholdController::class, 'destroy'])->name('households.destroy');
-        Route::post('books', [MetricBookController::class, 'store'])->name('books.store');
-        Route::get('books/{book}', [MetricBookController::class, 'show'])->name('books.show');
+        Route::resource('books', MetricBookController::class)->only(['store', 'show', 'destroy']);
         Route::patch('books/{book}', [MetricBookController::class, 'update'])->name('books.update');
-        Route::delete('books/{book}', [MetricBookController::class, 'destroy'])->name('books.destroy');
-        Route::post('books/{book}/records', [ArchiveRecordController::class, 'store'])->name('records.store');
-        Route::get('books/{book}/records/{record}', [ArchiveRecordController::class, 'show'])->name('records.show');
+
+        Route::resource('books.records', ArchiveRecordController::class)
+            ->only(['store', 'show', 'destroy'])
+            ->names('records');
         Route::patch('books/{book}/records/{record}', [ArchiveRecordController::class, 'update'])->name('records.update');
-        Route::delete('books/{book}/records/{record}', [ArchiveRecordController::class, 'destroy'])->name('records.destroy');
     });
 });
 
