@@ -16,7 +16,6 @@ Route::get('/', fn (): RedirectResponse => to_route('archive.parishes.index'))
     ->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::prefix('archive')->name('archive.')->group(function (): void {
         Route::resource('surnames', SurnameController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::prefix('parishes/{parish}/surnames')->name('parish-surnames.')->scopeBindings()->controller(ParishSurnameController::class)->group(function (): void {

@@ -60,7 +60,7 @@ test('users can not authenticate with invalid password', function () {
     $response->assertSessionHasErrors(['email' => __('auth.failed')]);
     $this->assertGuest();
 
-    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->get(route('archive.parishes.index'))->assertRedirect(route('login'));
 });
 
 test('unknown accounts cannot authenticate', function () {
@@ -73,7 +73,7 @@ test('unknown accounts cannot authenticate', function () {
     $response->assertSessionHasErrors(['email' => __('auth.failed')]);
     $this->assertGuest();
 
-    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->get(route('archive.parishes.index'))->assertRedirect(route('login'));
 });
 
 test('users can logout', function () {
@@ -85,7 +85,7 @@ test('users can logout', function () {
 
     $this->assertGuest();
 
-    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->get(route('archive.parishes.index'))->assertRedirect(route('login'));
 });
 
 test('users are rate limited', function () {
