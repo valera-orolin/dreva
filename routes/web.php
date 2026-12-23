@@ -30,7 +30,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
         Route::resource('parishes', ParishController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         Route::get('parishes/{parish}/books', [ParishController::class, 'books'])->name('parishes.books');
+        Route::post('books/{book}/import', [MetricBookController::class, 'importRecords'])->name('books.import');
+        Route::post('books/{book}/import/preview', [MetricBookController::class, 'previewImport'])->name('books.import-preview');
         Route::get('parishes/{parish}/settlements', [SettlementController::class, 'index'])->name('settlements.index');
+        Route::get('parishes/{parish}/settlements/export', [SettlementController::class, 'export'])->name('settlements.export');
         Route::post('parishes/{parish}/settlements', [SettlementController::class, 'store'])->name('settlements.store');
         Route::get('settlements/{settlement}', [SettlementController::class, 'show'])->name('settlements.show');
         Route::patch('settlements/{settlement}', [SettlementController::class, 'update'])->name('settlements.update');

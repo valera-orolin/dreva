@@ -5,13 +5,12 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import FormActions from '@/components/archive/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -81,21 +80,16 @@ const passwordInput = useTemplateRef('passwordInput');
                             <InputError :message="errors.password" />
                         </div>
 
-                        <DialogFooter class="gap-2">
-                            <DialogClose as-child>
-                                <Button
-                                    variant="secondary"
-                                    @click="
-                                        () => {
-                                            clearErrors();
-                                            reset();
-                                        }
-                                    "
-                                >
-                                    Cancel
-                                </Button>
-                            </DialogClose>
-
+                        <FormActions
+                            :processing="processing"
+                            cancel-label="Cancel"
+                            @cancel="
+                                () => {
+                                    clearErrors();
+                                    reset();
+                                }
+                            "
+                        >
                             <Button
                                 type="submit"
                                 variant="destructive"
@@ -104,7 +98,7 @@ const passwordInput = useTemplateRef('passwordInput');
                             >
                                 Delete account
                             </Button>
-                        </DialogFooter>
+                        </FormActions>
                     </Form>
                 </DialogContent>
             </Dialog>

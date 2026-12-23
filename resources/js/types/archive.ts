@@ -63,7 +63,6 @@ export type ArchiveRecord = {
     revision_material_id: number | null;
     record_kind: RecordKind;
     household_number: string | null;
-    historical_number: string | null;
     texts: { transcription?: string; translation?: string };
     dates: PartialDate[];
     citation: string | null;

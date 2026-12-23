@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import ConfirmDeletion from '@/components/archive/ConfirmDeletion.vue';
@@ -7,7 +8,6 @@ import HouseholdCard from '@/components/archive/HouseholdCard.vue';
 import RecordForm from '@/components/archive/RecordForm.vue';
 import RevisionMaterialForm from '@/components/archive/RevisionMaterialForm.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { destroy, show } from '@/routes/archive/materials';
 import type {
@@ -153,7 +153,7 @@ function materialYear(material: RevisionMaterial) {
                     class="text-sm leading-6 font-normal"
                     >Пошук па транскрыпцыі і перакладзе</label
                 >
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <Input
                         id="household-search"
                         v-model="searchForm.q"
@@ -161,14 +161,10 @@ function materialYear(material: RevisionMaterial) {
                         maxlength="255"
                         class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     />
-                    <Button :disabled="searchForm.processing">Знайсці</Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :disabled="searchForm.processing"
-                        @click="resetSearch"
-                        >Скінуць пошук</Button
-                    >
+                    <SearchActions
+                        :processing="searchForm.processing"
+                        @reset="resetSearch"
+                    />
                 </div>
                 <p v-if="searchForm.errors.q" role="alert">
                     {{ searchForm.errors.q }}

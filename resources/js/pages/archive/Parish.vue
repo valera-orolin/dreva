@@ -64,9 +64,6 @@ function remove() {
                 >Выдаліць парафію</ConfirmDeletion
             >
         </Heading>
-        <Link :href="surnameIndex(parish.id)" class="archive-button"
-            >Прозвішчы парафіі ({{ parish.surnames_count ?? 0 }}) →</Link
-        >
         <div
             class="archive-paper grid"
             :class="
@@ -166,5 +163,8 @@ function remove() {
                 </div>
             </section>
         </div>
+        <Link :href="surnameIndex(parish.id)" class="archive-button"
+            >Прозвішчы парафіі ({{ parish.surnames_count ?? 0 }}) →</Link
+        >
     </div>
 </template>

@@ -6,6 +6,7 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import FormActions from '@/components/archive/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -93,11 +94,11 @@ const user = computed(() => page.props.auth.user);
                 </div>
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions :processing="processing" :show-cancel="false">
                 <Button :disabled="processing" data-test="update-profile-button"
                     >Save</Button
                 >
-            </div>
+            </FormActions>
         </Form>
     </div>
 

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettlementController extends Controller
 {
@@ -41,6 +42,15 @@ class SettlementController extends Controller
             'settlement' => $settlement,
             'parishes' => Inertia::optional(fn () => Parish::query()->orderBy('name_be')->orderBy('id')->get()),
         ]);
+    }
+
+    public function export(Parish $parish): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($parish): void {
+            foreach ($parish->settlements()->select('name_be')->orderByRaw('LOWER(name_be) COLLATE "be-x-icu"')->orderBy('id')->cursor() as $settlement) {
+                echo $settlement->name_be."\n";
+            }
+        }, "parish-{$parish->id}-settlements.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     public function store(SaveSettlementRequest $request, Parish $parish): RedirectResponse

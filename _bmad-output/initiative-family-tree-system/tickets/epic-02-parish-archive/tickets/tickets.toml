@@ -29,3 +29,18 @@ risk = "high"
 refine = true
 references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/epic-02-parish-archive.md (R1–R10, C1–C7, AC1–AC13)", "flow — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#мінімальны-карыстальніцкі-паток", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#захоўванне-і-даследчае-групаванне", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#першапачатковы-тэкст-праўкі-і-збой", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#тэкставая-архіўная-спасылка", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#выдаленне-памылковага-запісу", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#частковыя-даты-і-закрыты-доступ", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#мінімальны-ўваход-будучага-разбору", "examples — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэальныя-прыклады", "answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#геаграфічныя-слоўнікі", "answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэвізскія-матэрыялы", "dependency — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/tickets/story-карыстальніца-вядзе-метрычныя-кнігі-і-акты-парафіі.md (агульны механізм з гісторыі 1)"]
 
+
+# Пашырэнне E02 паводле запыту карыстальніцы 2026-12-06; ранейшая прыёмка 1/2 захоўваецца.
+[[entry]]
+id = 3
+type = "story"
+title = "Карыстальніца вядзе слоўнік прозвішчаў парафій і экспартуе яго ў TXT"
+description = "Карыстальніца вядзе агульныя галоўныя і дадатковыя варыянты прозвішчаў, звязвае прозвішчы з парафіямі і знаходзіць іх у агульным або парафіяльным спісе. Прозвішчы парафіі экспартуюцца ў TXT на адной з трох моў."
+verify = "Праверыць абавязковы галоўны варыянт і ўнікальнасць пры стварэнні/праўцы, дадатковыя варыянты, глабальны CRUD, пошук і сувязі з некалькімі парафіямі; лакальнае стварэнне/выбар існага, рэдагаванне і выдаленне, TXT на трох мовах, адмовы і закрыты доступ. Перад гатоўнасцю ўдакладніць S1–S3 гісторыі."
+covers = ["R11", "R12", "R13", "R14"]
+after = [1, "1.1"]
+hitl = false
+risk = "high"
+refine = true
+unknown = "S1–S3: выдаленне ў парафіі, адсутны варыянт мовы ў TXT і параўнанне дубляў галоўных варыянтаў."
+references = ["parent — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/epic-02-parish-archive.md (R11–R14, AC14)", "design — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/ux-epic-archive-navigation/EXPERIENCE.md (Навігацыя і маштаб; Візуальны кірунак і формы)", "architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md (Частковыя даты і закрыты доступ)"]

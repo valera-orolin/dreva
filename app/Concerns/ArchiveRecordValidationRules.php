@@ -21,7 +21,6 @@ trait ArchiveRecordValidationRules
             'dates.*.year' => ['present', 'nullable', 'integer', 'between:1,9999'],
             'dates.*.month' => ['present', 'nullable', 'integer', 'between:1,12'],
             'dates.*.day' => ['present', 'nullable', 'integer', 'between:1,31'],
-            'historical_number' => $household ? ['prohibited'] : ['nullable', 'string', 'max:255'],
             'household_number' => $household ? ['nullable', 'string', 'max:255'] : ['prohibited'],
             'note' => ['nullable', 'string'],
             'citation' => ['nullable', 'string'],

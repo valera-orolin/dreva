@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import SurnameForm from '@/components/archive/SurnameForm.vue';
-import { Button } from '@/components/ui/button';
+import SurnameSpellings from '@/components/archive/SurnameSpellings.vue';
 import { Input } from '@/components/ui/input';
 import { index, show } from '@/routes/archive/surnames';
 import type { Paginated, Parish, Surname } from '@/types/archive';
@@ -71,23 +72,20 @@ function search() {
             <label for="surname-search"
                 >Пошук па ўсіх асноўных і дадатковых напісаннях</label
             >
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Input
                     id="surname-search"
                     v-model="searchForm.q"
                     type="search"
                     maxlength="200"
-                    class="sm:flex-1"
-                /><Button :disabled="searchForm.processing">Знайсці</Button
-                ><Button
-                    type="button"
-                    variant="outline"
-                    @click="
+                    class="w-full sm:w-auto sm:flex-1"
+                /><SearchActions
+                    :processing="searchForm.processing"
+                    @reset="
                         searchForm.q = '';
                         search();
                     "
-                    >Скінуць пошук</Button
-                >
+                />
             </div>
             <p v-if="searchForm.errors.q" role="alert">
                 {{ searchForm.errors.q }}
@@ -109,11 +107,9 @@ function search() {
             <li v-for="surname in surnames.data" :key="surname.id">
                 <Link
                     :href="show(surname.id)"
-                    class="block p-5 font-serif text-xl"
-                    >{{
-                        surname.name_be || surname.name_ru || surname.name_pl
-                    }}</Link
-                >
+                    class="block p-5 transition-colors hover:bg-[#ead9d8] focus-visible:bg-[#ead9d8]"
+                    ><SurnameSpellings :surname="surname"
+                /></Link>
             </li>
         </ul>
         <nav

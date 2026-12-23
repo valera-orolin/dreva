@@ -12,7 +12,7 @@ defineProps<{
 </script>
 
 <template>
-    <div class="relative hover:bg-[#f3ede3]">
+    <div class="relative hover:bg-[#ead9d8]">
         <Link
             :href="show({ book: bookId, record: record.id })"
             class="grid gap-2 p-5 text-foreground hover:no-underline"
@@ -20,12 +20,7 @@ defineProps<{
         >
             <div class="text-sm" :class="$slots.actions ? 'pr-8' : undefined">
                 <span class="font-semibold text-primary"
-                    >{{ recordTitles[record.record_kind]
-                    }}{{
-                        record.historical_number
-                            ? ` № ${record.historical_number}`
-                            : ''
-                    }}</span
+                    >{{ recordTitles[record.record_kind] }}</span
                 >
             </div>
             <p

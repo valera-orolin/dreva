@@ -80,9 +80,9 @@ function closeAfterSave() {
             "
         >
             <div
-                class="archive-dialog-scroll grid max-h-[calc(100svh-3rem)] min-h-0 gap-4 overflow-y-auto rounded-md p-[18px]"
+                class="flex max-h-[calc(100svh-3rem)] min-h-0 flex-col gap-4 overflow-hidden rounded-md p-[18px]"
             >
-                <DialogHeader>
+                <DialogHeader class="shrink-0">
                     <div class="flex items-start justify-between gap-2">
                         <DialogTitle
                             class="text-left font-serif text-2xl font-normal"

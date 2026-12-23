@@ -53,6 +53,6 @@ class Surname extends Model
     /** @param Builder<Surname> $query */
     public function scopeAlphabetical(Builder $query): void
     {
-        $query->orderByRaw('COALESCE(name_be, name_ru, name_pl)')->orderBy('surnames.id');
+        $query->orderByRaw('COALESCE(name_be, name_ru, name_pl) COLLATE "be-x-icu"')->orderBy('surnames.id');
     }
 }

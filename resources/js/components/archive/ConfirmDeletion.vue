@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import FormActions from '@/components/archive/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
@@ -9,10 +10,8 @@ import {
 } from '@/components/ui/tooltip';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -96,19 +95,15 @@ const open = ref(false);
                 Вынік выдалення не пацверджаны. Перачытайце захаваны стан перад
                 паўторам.
             </p>
-            <DialogFooter
-                ><DialogClose as-child
-                    ><Button variant="outline" :disabled="processing"
-                        >Адмяніць</Button
-                    ></DialogClose
-                ><Button
+            <FormActions :processing="processing">
+                <Button
                     variant="destructive"
                     :disabled="
                         processing || uncertain || Boolean(disabledReason)
                     "
                     @click="emit('confirm')"
                     >{{ processing ? 'Выдаленне…' : 'Выдаліць' }}</Button
-                ></DialogFooter
+                ></FormActions
             >
         </DialogContent>
     </Dialog>

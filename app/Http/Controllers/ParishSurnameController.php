@@ -20,13 +20,16 @@ class ParishSurnameController extends Controller
     public function index(Request $request, Parish $parish): Response
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'dictionary_q' => ['nullable', 'string', 'max:200']]);
+        $dictionarySearch = trim($data['dictionary_q'] ?? '');
 
         return Inertia::render('archive/ParishSurnames', [
             'parish' => $parish,
             'surnames' => $parish->surnames()->search($data['q'] ?? '')->alphabetical()->paginate(12)->withQueryString(),
             'search' => $data['q'] ?? '',
-            'dictionarySearch' => $data['dictionary_q'] ?? '',
-            'dictionary' => array_key_exists('dictionary_q', $data) ? Surname::query()->search($data['dictionary_q'] ?? '')->alphabetical()->paginate(12, ['*'], 'dictionary_page')->withQueryString() : null,
+            'dictionarySearch' => $dictionarySearch,
+            'dictionary' => $dictionarySearch !== '' ? Surname::query()
+                ->whereDoesntHave('parishes', fn ($query) => $query->whereKey($parish->id))
+                ->search($dictionarySearch)->alphabetical()->paginate(12, ['*'], 'dictionary_page')->withQueryString() : null,
         ]);
     }
 
@@ -39,9 +42,9 @@ class ParishSurnameController extends Controller
 
     public function store(SaveSurnameRequest $request, Parish $parish, SaveSurname $save): RedirectResponse
     {
-        $surname = $save->handle($request->validated(), parish: $parish);
+        $save->handle($request->validated(), parish: $parish);
 
-        return to_route('archive.parish-surnames.show', [$parish, $surname]);
+        return to_route('archive.parish-surnames.index', $parish);
     }
 
     public function update(SaveSurnameRequest $request, Parish $parish, Surname $surname, SaveSurname $save): RedirectResponse
@@ -76,13 +79,27 @@ class ParishSurnameController extends Controller
 
     public function export(Request $request, Parish $parish): StreamedResponse
     {
-        $language = $request->validate(['language' => ['required', Rule::in(['be', 'ru', 'pl'])]])['language'];
-        $column = 'name_'.$language;
+        $data = $request->validate([
+            'language' => ['required_without:languages', Rule::in(['be', 'ru', 'pl'])],
+            'languages' => ['required_without:language', 'array', 'list', 'min:1', 'max:3'],
+            'languages.*' => ['required', 'string', 'distinct', Rule::in(['be', 'ru', 'pl'])],
+        ]);
+        $languages = $data['languages'] ?? [$data['language']];
+        $languageSuffix = implode('-', $languages);
 
-        return response()->streamDownload(function () use ($parish, $column): void {
-            foreach ($parish->surnames()->whereNotNull($column)->orderBy($column)->orderBy('surnames.id')->cursor() as $surname) {
-                echo $surname->{$column}."\n";
+        return response()->streamDownload(function () use ($parish, $languages): void {
+            foreach ($parish->surnames()->alphabetical()->cursor() as $surname) {
+                $spellings = [];
+                foreach ($languages as $language) {
+                    $spelling = $surname->{'name_'.$language};
+                    if ($spelling !== null) {
+                        $spellings[] = $spelling;
+                    }
+                }
+                if ($spellings !== []) {
+                    echo implode(' ', $spellings)."\n";
+                }
             }
-        }, "parish-{$parish->id}-surnames-{$language}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }, "parish-{$parish->id}-surnames-{$languageSuffix}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

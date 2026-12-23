@@ -4,6 +4,7 @@ import SecurityController from '@/actions/App/Http/Controllers/Settings/Security
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import FormActions from '@/components/archive/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
@@ -91,14 +92,14 @@ defineOptions({
                 <InputError :message="errors.password_confirmation" />
             </div>
 
-            <div class="flex items-center gap-4">
+            <FormActions :processing="processing" :show-cancel="false">
                 <Button
                     :disabled="processing"
                     data-test="update-password-button"
                 >
                     Save
                 </Button>
-            </div>
+            </FormActions>
         </Form>
     </div>
 </template>

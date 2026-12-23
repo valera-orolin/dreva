@@ -16,34 +16,32 @@ beforeEach(function () {
     $this->withoutVite();
 });
 
-test('metric historical numbers support create duplicate edit move omission and clear', function () {
+test('metric acts create edit and move while ignoring the removed source number', function () {
     $book = MetricBook::factory()->create();
     $target = MetricBook::factory()->create();
     $payload = ['metric_book_id' => $book->id, 'record_kind' => 'Marriage', 'historical_number' => '007а/2', 'texts' => ['translation' => 'Шлюбны акт']];
     $this->actingAs(User::factory()->create());
     $this->post(route('archive.records.store', $book), $payload)->assertSessionHasNoErrors();
     $record = ArchiveRecord::sole();
-    expect($record->historical_number)->toBe('007а/2');
-    expect(app(ReadArchiveRecordInput::class)->handle($record->id)['historical_number'])->toBe('007а/2');
-    $this->get(route('archive.records.show', [$book, $record]))->assertInertia(fn (Assert $page) => $page->where('record.historical_number', '007а/2'));
+    expect(Schema::hasColumn('archive_records', 'historical_number'))->toBeFalse();
+    expect($record->getAttributes())->not->toHaveKey('historical_number');
+    expect(app(ReadArchiveRecordInput::class)->handle($record->id))->not->toHaveKey('historical_number');
+    $this->get(route('archive.records.show', [$book, $record]))->assertInertia(fn (Assert $page) => $page->missing('record.historical_number'));
     $this->post(route('archive.records.store', $book), [...$payload, 'texts' => ['translation' => 'Іншы шлюбны акт']])->assertSessionHasNoErrors();
     $this->assertDatabaseCount('archive_records', 2);
-    $this->patch(route('archive.records.update', [$book, $record]), [...$payload, 'historical_number' => '08'])->assertSessionHasNoErrors();
-    expect($record->fresh()->historical_number)->toBe('08');
-    unset($payload['historical_number']);
+    $this->patch(route('archive.records.update', [$book, $record]), [...$payload, 'texts' => ['translation' => 'Выпраўлены шлюбны акт']])->assertSessionHasNoErrors();
+    expect($record->fresh()->texts)->toBe(['translation' => 'Выпраўлены шлюбны акт']);
     $this->patch(route('archive.records.update', [$book, $record]), [...$payload, 'metric_book_id' => $target->id])->assertSessionHasNoErrors();
-    expect($record->fresh()->historical_number)->toBe('08');
-    $this->patch(route('archive.records.update', [$target, $record]), [...$payload, 'metric_book_id' => $target->id, 'historical_number' => ''])->assertSessionHasNoErrors();
-    expect($record->fresh()->historical_number)->toBeNull();
+    expect($record->fresh()->metric_book_id)->toBe($target->id);
 });
 
-test('invalid historical numbers cannot partially change a metric act', function (mixed $number) {
-    $record = ArchiveRecord::factory()->create(['historical_number' => '1']);
+test('removed source number input is ignored during metric act updates', function (mixed $number) {
+    $record = ArchiveRecord::factory()->create(['texts' => ['translation' => 'Актуальны тэкст']]);
     $this->actingAs(User::factory()->create())->patch(route('archive.records.update', [$record->metric_book_id, $record]), [
         'metric_book_id' => $record->metric_book_id, 'record_kind' => 'Marriage', 'historical_number' => $number, 'texts' => ['translation' => 'Не захаваць'],
-    ])->assertSessionHasErrors('historical_number');
-    expect($record->fresh()->historical_number)->toBe('1');
-    expect($record->fresh()->texts)->toBe($record->texts);
+    ])->assertSessionHasNoErrors();
+    expect($record->fresh()->texts)->toBe(['translation' => 'Не захаваць']);
+    expect($record->fresh()->getAttributes())->not->toHaveKey('historical_number');
 })->with(['array' => [['1']], 'too long' => [str_repeat('1', 256)]]);
 
 test('shared validation rejects malformed direct saves before changing current state', function (array $invalid) {

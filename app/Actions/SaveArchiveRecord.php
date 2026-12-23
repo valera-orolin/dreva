@@ -118,9 +118,6 @@ class SaveArchiveRecord
             }
         } else {
             $current->household_number = null;
-            if ($creating || array_key_exists('historical_number', $data)) {
-                $current->historical_number = isset($data['historical_number']) && preg_match('/\S/u', $data['historical_number']) === 1 ? $data['historical_number'] : null;
-            }
         }
         if ($recordKind !== RecordKind::RevisionHousehold && ($creating || array_key_exists('dates', $data))) {
             /** @var list<array{event: string, year: int|string|null, month: int|string|null, day: int|string|null}> $dates */

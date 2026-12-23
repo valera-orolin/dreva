@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import BookForm from '@/components/archive/BookForm.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
 import MetricActCard from '@/components/archive/MetricActCard.vue';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { show } from '@/routes/archive/books';
 import { books as listBooks } from '@/routes/archive/parishes';
@@ -131,7 +131,7 @@ function resetSearch() {
             <label class="text-sm leading-6 font-normal" for="year-search"
                 >Пошук па годзе</label
             >
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Input
                     class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     id="year-search"
@@ -140,14 +140,10 @@ function resetSearch() {
                     inputmode="numeric"
                     maxlength="4"
                     placeholder="Напрыклад, 1843"
-                /><Button :disabled="searchForm.processing">Знайсці</Button
-                ><Button
-                    type="button"
-                    variant="outline"
-                    :disabled="searchForm.processing"
-                    @click="resetSearch"
-                    >Скінуць пошук</Button
-                >
+                /><SearchActions
+                    :processing="searchForm.processing"
+                    @reset="resetSearch"
+                />
             </div>
             <p v-if="searchForm.errors.q" role="alert">
                 {{ searchForm.errors.q }}
@@ -210,7 +206,7 @@ function resetSearch() {
                     for="parish-act-search"
                     >Пошук па транскрыпцыі і перакладзе</label
                 >
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <Input
                         id="parish-act-search"
                         v-model="actSearchForm.act_q"
@@ -218,16 +214,10 @@ function resetSearch() {
                         maxlength="255"
                         class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     />
-                    <Button :disabled="actSearchForm.processing"
-                        >Знайсці</Button
-                    >
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :disabled="actSearchForm.processing"
-                        @click="resetActSearch"
-                        >Скінуць пошук</Button
-                    >
+                    <SearchActions
+                        :processing="actSearchForm.processing"
+                        @reset="resetActSearch"
+                    />
                 </div>
                 <p v-if="actSearchForm.errors.act_q" role="alert">
                     {{ actSearchForm.errors.act_q }}

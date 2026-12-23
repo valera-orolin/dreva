@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import HouseholdCard from '@/components/archive/HouseholdCard.vue';
 import RevisionMaterialForm from '@/components/archive/RevisionMaterialForm.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { index, show } from '@/routes/archive/materials';
 import type {
@@ -113,16 +113,23 @@ function materialYear(material: RevisionMaterial) {
             <label class="text-sm leading-6 font-normal" for="material-search"
                 >Пошук па годзе</label
             >
-            <div class="flex gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Input
-                    class="text-sm leading-6 font-normal"
+                    class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     id="material-search"
                     v-model="searchForm.q"
                     type="search"
                     placeholder="Напрыклад, 1816"
                     maxlength="4"
                     inputmode="numeric"
-                /><Button :disabled="searchForm.processing">Знайсці</Button>
+                /><SearchActions
+                    :processing="searchForm.processing"
+                    @reset="
+                        searchForm.q = '';
+                        searchForm.clearErrors();
+                        submitSearch();
+                    "
+                />
             </div>
             <p v-if="searchForm.errors.q" role="alert">
                 {{ searchForm.errors.q }}
@@ -191,7 +198,7 @@ function materialYear(material: RevisionMaterial) {
                     for="settlement-household-search"
                     >Пошук па транскрыпцыі і перакладзе</label
                 >
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <Input
                         id="settlement-household-search"
                         v-model="householdSearchForm.household_q"
@@ -199,16 +206,10 @@ function materialYear(material: RevisionMaterial) {
                         maxlength="255"
                         class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     />
-                    <Button :disabled="householdSearchForm.processing"
-                        >Знайсці</Button
-                    >
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :disabled="householdSearchForm.processing"
-                        @click="resetHouseholdSearch"
-                        >Скінуць пошук</Button
-                    >
+                    <SearchActions
+                        :processing="householdSearchForm.processing"
+                        @reset="resetHouseholdSearch"
+                    />
                 </div>
                 <p v-if="householdSearchForm.errors.household_q" role="alert">
                     {{ householdSearchForm.errors.household_q }}

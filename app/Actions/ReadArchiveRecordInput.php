@@ -14,7 +14,7 @@ class ReadArchiveRecordInput
             ->leftJoin('revision_materials as m', 'm.id', '=', 'r.revision_material_id')
             ->leftJoin('settlements as s', 's.id', '=', 'm.settlement_id')
             ->where('r.id', $id)->whereNull('r.deleted_at')
-            ->select(['r.id as archive_record_id', 'r.record_kind', 'r.household_number', 'r.historical_number', 'r.texts', 'r.dates', 'r.note', 'r.citation', 'r.metric_book_id', 'r.revision_material_id', 'b.year as book_year', 'm.year as revision_year', 'm.settlement_id'])
+            ->select(['r.id as archive_record_id', 'r.record_kind', 'r.household_number', 'r.texts', 'r.dates', 'r.note', 'r.citation', 'r.metric_book_id', 'r.revision_material_id', 'b.year as book_year', 'm.year as revision_year', 'm.settlement_id'])
             ->selectRaw('COALESCE(b.parish_id, s.parish_id) AS parish_id')->first();
         if ($row === null) {
             return null;

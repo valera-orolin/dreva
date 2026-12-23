@@ -12,11 +12,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * @property string|null $historical_number
  * @property array{transcription?: string, translation?: string} $texts
  * @property list<array{event: string, year: int|null, month: int|null, day: int|null}> $dates
  */
-#[Fillable(['metric_book_id', 'revision_material_id', 'record_kind', 'household_number', 'historical_number', 'texts', 'dates', 'note', 'citation'])]
+#[Fillable(['metric_book_id', 'revision_material_id', 'record_kind', 'household_number', 'texts', 'dates', 'note', 'citation'])]
 class ArchiveRecord extends Model
 {
     /** @use HasFactory<ArchiveRecordFactory> */

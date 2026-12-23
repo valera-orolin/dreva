@@ -4,13 +4,12 @@ import { computed, ref, watch } from 'vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import RecordForm from '@/components/archive/RecordForm.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
+import FormActions from '@/components/archive/FormActions.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
-    DialogClose,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -89,7 +88,7 @@ const availableVariants = computed(() =>
 );
 const recordTitle = computed(
     () =>
-        `${recordTitles[props.record.record_kind]}${(revisionMode.value ? props.record.household_number : props.record.historical_number) ? ` № ${revisionMode.value ? props.record.household_number : props.record.historical_number}` : ''}`,
+        `${recordTitles[props.record.record_kind]}${revisionMode.value && props.record.household_number ? ` № ${props.record.household_number}` : ''}`,
 );
 const deletion = useForm({
     confirmed: true,
@@ -225,26 +224,20 @@ function remove() {
                             >Захаваны стан перачытаны</Button
                         >
                     </div>
-                    <DialogFooter
-                        ><DialogClose as-child
-                            ><Button
-                                variant="secondary"
-                                :disabled="deletion.processing"
-                                >Адмяніць</Button
-                            ></DialogClose
-                        ><Button
+                    <FormActions :processing="deletion.processing">
+                        <Button
                             variant="destructive"
                             :disabled="deletion.processing || uncertain"
                             @click="remove"
                             >Выдаліць</Button
-                        ></DialogFooter
+                        ></FormActions
                     ></DialogContent
                 ></Dialog
             >
         </Heading>
         <dl v-if="!revisionMode" class="flex flex-wrap gap-x-8 gap-y-4 text-sm">
-            <div>
-                <dt class="text-muted-foreground">Даты падзей</dt>
+            <div class="grid gap-2">
+                <dt class="archive-eyebrow">Даты падзей</dt>
                 <dd v-if="!record.dates.length">Невядомыя</dd>
                 <dd v-for="(date, i) in record.dates" :key="i">
                     {{ dateEvents[date.event] }}: {{ date.day ?? '?' }}.{{

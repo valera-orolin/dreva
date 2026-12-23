@@ -60,14 +60,14 @@ test('revision input derives parish and preserves unknown revision metadata', fu
     expect($input)->toMatchArray(['archive_record_id' => $record->id, 'record_kind' => 'RevisionHousehold', 'revision_material_id' => $material->id, 'settlement_id' => $material->settlement_id, 'parish_id' => $material->settlement->parish_id, 'revision_year' => null, 'metric_book_id' => null, 'book_year' => null, 'citation' => null]);
 });
 
-test('current record storage has no version fields and retains optional historical numbers and no revision table', function () {
+test('current record storage has no version or historical number fields and no revision table', function () {
     $book = MetricBook::factory()->create();
     $record = app(SaveArchiveRecord::class)->handle(metricInputPayload($book));
     app(SaveArchiveRecord::class)->handle(metricInputPayload($book, ['texts' => ['translation' => 'Апошні пераклад']]), $record);
 
     expect(Schema::hasTable('archive_record_revisions'))->toBeFalse();
     expect(Schema::hasColumn('archive_records', 'version'))->toBeFalse();
-    expect(Schema::hasColumn('archive_records', 'historical_number'))->toBeTrue();
+    expect(Schema::hasColumn('archive_records', 'historical_number'))->toBeFalse();
     $this->assertDatabaseCount('archive_records', 1);
     expect($record->fresh()->texts)->toBe(['translation' => 'Апошні пераклад']);
 });
@@ -90,7 +90,7 @@ test('fresh storage preserves the complete current record and identity without l
     expect($record->fresh()->getAttributes())->toBe($before);
     expect(Schema::hasTable('archive_record_revisions'))->toBeFalse();
     expect(Schema::hasColumn('archive_records', 'version'))->toBeFalse();
-    expect(Schema::hasColumn('archive_records', 'historical_number'))->toBeTrue();
+    expect(Schema::hasColumn('archive_records', 'historical_number'))->toBeFalse();
     $this->assertDatabaseCount('archive_records', 1);
     expect(app(ReadArchiveRecordInput::class)->handle($record->id))->toMatchArray([
         'archive_record_id' => $record->id,

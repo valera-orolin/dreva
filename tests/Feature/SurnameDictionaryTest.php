@@ -79,7 +79,9 @@ test('recognized concurrent unique failure becomes a form error after rollback',
 test('parish creation attaches once and shared editing preserves every membership', function () {
     $parish = Parish::factory()->create();
     $other = Parish::factory()->create();
-    $this->post(route('archive.parish-surnames.store', $parish), ['name_be' => 'Кавальскі', 'alternative_names' => []])->assertSessionHasNoErrors();
+    $this->post(route('archive.parish-surnames.store', $parish), ['name_be' => 'Кавальскі', 'alternative_names' => []])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('archive.parish-surnames.index', $parish));
     $surname = Surname::query()->sole();
     $this->post(route('archive.parish-surnames.attach', $parish), ['surname_id' => $surname->id])->assertSessionHasNoErrors();
     $this->post(route('archive.parish-surnames.attach', $other), ['surname_id' => $surname->id])->assertSessionHasNoErrors();
@@ -123,7 +125,7 @@ test('catalogue and parish searches include every spelling before pagination', f
         $this->get(route('archive.surnames.index', ['q' => $query]))->assertInertia(fn (Assert $page) => $page->where('surnames.total', 1)->where('surnames.data.0.id', $surname->id));
         $this->get(route('archive.parish-surnames.index', [$parish, 'q' => $query]))->assertInertia(fn (Assert $page) => $page->where('surnames.total', 1)->where('surnames.data.0.id', $surname->id));
     }
-    $this->get(route('archive.parish-surnames.index', [$parish, 'dictionary_q' => '']))->assertInertia(fn (Assert $page) => $page->where('dictionary.total', 15)->has('dictionary.data', 12));
+    $this->get(route('archive.parish-surnames.index', [$parish, 'dictionary_q' => '']))->assertInertia(fn (Assert $page) => $page->where('dictionary', null));
     $this->get(route('archive.parish-surnames.index', $parish))->assertInertia(fn (Assert $page) => $page->where('surnames.total', 14)->has('surnames.data', 12));
     $this->get(route('archive.surnames.index'))->assertInertia(fn (Assert $page) => $page->where('surnames.total', 15)->has('surnames.data', 12));
     $this->get(route('archive.parish-surnames.index', [$parish, 'dictionary_q' => 'Іншая']))->assertInertia(fn (Assert $page) => $page->where('dictionary.total', 1));
@@ -179,6 +181,40 @@ test('empty parish exports empty text and invalid language is rejected', functio
     $this->get(route('archive.parish-surnames.export', [$parish, 'language' => 'en']))->assertSessionHasErrors('language');
 });
 
+test('export joins one to three chosen spellings in selection order', function (array $languages, string $expected) {
+    $parish = Parish::factory()->create();
+    Surname::factory()->hasAttached($parish)->create(['name_be' => 'Кавальскі', 'name_ru' => 'Ковальский', 'name_pl' => 'Kowalski', 'alternative_names' => [['name' => 'NOT_EXPORTED']]]);
+    Surname::factory()->hasAttached($parish)->create(['name_be' => 'Воўк', 'name_ru' => null, 'name_pl' => 'Wilk']);
+    Surname::factory()->hasAttached($parish)->create(['name_be' => null, 'name_ru' => 'Лис', 'name_pl' => null]);
+    Surname::factory()->create(['name_be' => 'UNLINKED']);
+
+    $response = $this->get(route('archive.parish-surnames.export', [$parish, 'languages' => $languages, 'q' => 'no match', 'page' => 999]));
+
+    $response->assertDownload('parish-'.$parish->id.'-surnames-'.implode('-', $languages).'.txt')
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+    expect($response->streamedContent())->toBe($expected);
+})->with([
+    'one language' => [['be'], "Воўк\nКавальскі\n"],
+    'two languages Polish first' => [['pl', 'be'], "Wilk Воўк\nKowalski Кавальскі\n"],
+    'three languages Russian first' => [['ru', 'pl', 'be'], "Wilk Воўк\nКовальский Kowalski Кавальскі\nЛис\n"],
+    'different order' => [['be', 'pl', 'ru'], "Воўк Wilk\nКавальскі Kowalski Ковальский\nЛис\n"],
+]);
+
+test('export rejects invalid language selections', function (mixed $languages, string $error) {
+    $parish = Parish::factory()->create();
+
+    $this->get(route('archive.parish-surnames.export', [$parish, 'languages' => $languages]))
+        ->assertSessionHasErrors($error);
+})->with([
+    'empty' => [[], 'languages'],
+    'not a list' => ['be', 'languages'],
+    'unknown language' => [['be', 'en'], 'languages.1'],
+    'repeated language' => [['be', 'be'], 'languages.0'],
+    'more than three' => [['be', 'ru', 'pl', 'be'], 'languages'],
+    'blank optional slot sent directly' => [['be', ''], 'languages.1'],
+    'associative list' => [['first' => 'be'], 'languages'],
+]);
+
 test('nested reads mutations and missing resources return 404', function () {
     $parish = Parish::factory()->create();
     $surname = Surname::factory()->create();
@@ -218,4 +254,55 @@ test('shared edit cannot restore a membership removed since its initial read', f
 
     expect($surname->fresh()->name_be)->toBe('Кавальскі');
     $this->assertDatabaseCount('parish_surname', 0);
+});
+
+test('all surname lists and exports use Belarusian alphabetical order with language fallbacks', function () {
+    $parish = Parish::factory()->create();
+    $surnames = Surname::factory()->count(8)->hasAttached($parish)->sequence(
+        ['name_be' => 'Яворскі', 'name_ru' => 'Адамов'],
+        ['name_be' => null, 'name_ru' => 'Жукоў', 'name_pl' => 'Abacki'],
+        ['name_be' => 'Ельскі', 'name_ru' => 'Ельский'],
+        ['name_be' => 'Ўласік', 'name_ru' => 'Уласик'],
+        ['name_be' => 'Ёлкін', 'name_ru' => 'Ёлкин'],
+        ['name_be' => 'Фёдараў', 'name_ru' => 'Федоров'],
+        ['name_be' => 'Урбан', 'name_ru' => 'Урбан'],
+        ['name_be' => null, 'name_ru' => null, 'name_pl' => 'Zalewski'],
+    )->create(['alternative_names' => [['name' => 'Сартаванне']]]);
+    $expectedIds = array_map(fn (int $position): int => $surnames[$position]->id, [2, 4, 1, 6, 3, 5, 0, 7]);
+
+    $this->get(route('archive.surnames.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('surnames.data', fn ($rows) => collect($rows)->pluck('id')->all() === $expectedIds));
+    $this->get(route('archive.parish-surnames.index', [$parish, 'dictionary_q' => '']))->assertInertia(fn (Assert $page) => $page
+        ->where('surnames.data', fn ($rows) => collect($rows)->pluck('id')->all() === $expectedIds)
+        ->where('dictionary', null));
+    $otherParish = Parish::factory()->create();
+    $this->get(route('archive.parish-surnames.index', [$otherParish, 'dictionary_q' => 'Сартаванне']))->assertInertia(fn (Assert $page) => $page
+        ->where('dictionary.data', fn ($rows) => collect($rows)->pluck('id')->all() === $expectedIds));
+    $export = $this->get(route('archive.parish-surnames.export', [$parish, 'language' => 'ru']));
+
+    expect($export->streamedContent())->toBe("Ельский\nЁлкин\nЖукоў\nУрбан\nУласик\nФедоров\nАдамов\n");
+});
+
+test('dictionary selection stays hidden until a nonblank search is submitted', function (array $query) {
+    $parish = Parish::factory()->create();
+    Surname::factory()->create();
+
+    $this->get(route('archive.parish-surnames.index', [$parish, ...$query]))
+        ->assertInertia(fn (Assert $page) => $page->where('dictionary', null));
+})->with([
+    'no search' => [[]],
+    'empty search' => [['dictionary_q' => '']],
+    'whitespace search' => [['dictionary_q' => '   ']],
+]);
+
+test('dictionary search excludes current parish memberships before pagination', function () {
+    $parish = Parish::factory()->create();
+    Surname::factory()->count(13)->hasAttached($parish)->sequence(fn ($sequence) => ['name_be' => 'Кавальскі '.$sequence->index])->create();
+    $available = Surname::factory()->hasAttached(Parish::factory())->create(['name_be' => 'Кавальскі іншы']);
+
+    $this->get(route('archive.parish-surnames.index', [$parish, 'dictionary_q' => 'Кавальскі']))
+        ->assertInertia(fn (Assert $page) => $page->where('dictionary.total', 1)->where('dictionary.data.0.id', $available->id));
+    $this->post(route('archive.parish-surnames.attach', $parish), ['surname_id' => $available->id])->assertSessionHasNoErrors();
+    $this->get(route('archive.parish-surnames.index', [$parish, 'dictionary_q' => 'Кавальскі']))
+        ->assertInertia(fn (Assert $page) => $page->where('dictionary.total', 0)->has('dictionary.data', 0));
 });

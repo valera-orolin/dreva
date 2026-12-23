@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import SurnameForm from '@/components/archive/SurnameForm.vue';
+import SurnameSpellings from '@/components/archive/SurnameSpellings.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -28,7 +30,15 @@ const attachment = useForm({ surname_id: 0 });
 const uncertain = ref(false);
 const searchFailed = ref(false);
 const attachFailed = ref(false);
-const language = ref('be');
+const exportLanguages = ref(['be', '', '']);
+const selectedExportLanguages = computed(() =>
+    exportLanguages.value.filter(Boolean),
+);
+const languageOptions = [
+    { value: 'be', label: 'Беларуская' },
+    { value: 'ru', label: 'Руская' },
+    { value: 'pl', label: 'Польская' },
+];
 function search() {
     searchForm.get(index.url(props.parish.id), {
         preserveState: true,
@@ -69,92 +79,27 @@ function linkSurname(id: number) {
                     @saved="closeAfterSave"
             /></EditPanel>
         </Heading>
-        <form class="grid gap-2" @submit.prevent="search">
-            <label for="parish-surname-search"
-                >Пошук па ўсіх напісаннях у парафіі «{{
-                    parish.name_be
-                }}»</label
-            >
-            <div class="flex flex-wrap gap-2">
-                <Input
-                    id="parish-surname-search"
-                    v-model="searchForm.q"
-                    type="search"
-                    maxlength="200"
-                    class="sm:flex-1"
-                /><Button :disabled="searchForm.processing">Знайсці</Button
-                ><Button
-                    type="button"
-                    variant="outline"
-                    @click="
-                        searchForm.q = '';
-                        search();
-                    "
-                    >Скінуць пошук</Button
-                >
-            </div>
-        </form>
-        <div v-if="searchForm.hasErrors" role="alert">
-            <p v-for="(error, key) in searchForm.errors" :key="key">
-                {{ error }}
-            </p>
-        </div>
-        <p v-if="searchFailed" role="alert">
-            Не ўдалося атрымаць вынікі. Паўтарыце пошук.
-        </p>
-        <p v-if="searchForm.processing" role="status">Пошук…</p>
-        <p>Прозвішчаў у спісе: {{ surnames.total }}</p>
-        <p v-if="!surnames.data.length" class="archive-paper p-6">
-            {{
-                props.search
-                    ? `У парафіі «${parish.name_be}» нічога не знойдзена. Змяніце запыт.`
-                    : `У парафіі «${parish.name_be}» пакуль няма прозвішчаў. Стварыце новае або далучыце існае.`
-            }}
-        </p>
-        <ul v-else class="archive-paper divide-y">
-            <li v-for="surname in surnames.data" :key="surname.id">
-                <Link
-                    :href="show([parish.id, surname.id])"
-                    class="block p-5 font-serif text-xl"
-                    >{{
-                        surname.name_be || surname.name_ru || surname.name_pl
-                    }}</Link
-                >
-            </li>
-        </ul>
-        <nav
-            aria-label="Старонкі прозвішчаў парафіі"
-            class="flex flex-wrap items-center gap-3"
-        >
-            <Link
-                v-if="surnames.prev_page_url"
-                :href="surnames.prev_page_url"
-                class="archive-button"
-                >← Папярэдняя</Link
-            ><span>{{ surnames.current_page }} / {{ surnames.last_page }}</span
-            ><Link
-                v-if="surnames.next_page_url"
-                :href="surnames.next_page_url"
-                class="archive-button"
-                >Наступная →</Link
-            >
-        </nav>
         <section class="archive-paper grid gap-4 p-5">
             <h2 class="text-xl">Далучыць існае прозвішча са слоўніка</h2>
             <form class="grid gap-2" @submit.prevent="search">
                 <label for="dictionary-search"
                     >Пошук ва ўсім агульным слоўніку</label
                 >
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <Input
                         id="dictionary-search"
                         v-model="searchForm.dictionary_q"
                         type="search"
                         maxlength="200"
-                        class="sm:flex-1"
-                    /><Button :disabled="searchForm.processing"
-                        >Знайсці ў слоўніку</Button
-                    >
+                        class="w-full sm:w-auto sm:flex-1"
+                    /><SearchActions
+                        :processing="searchForm.processing"
+                        search-label="Знайсці ў слоўніку"
+                        @reset="
+                            searchForm.dictionary_q = '';
+                            search();
+                        "
+                    />
                 </div>
             </form>
             <p v-if="dictionary && !dictionary.data.length">
@@ -164,12 +109,10 @@ function linkSurname(id: number) {
                 <li
                     v-for="surname in dictionary.data"
                     :key="surname.id"
-                    class="flex flex-wrap items-center justify-between gap-3 py-3"
+                    class="flex flex-wrap items-center justify-between gap-3 py-3 transition-colors focus-within:bg-[#ead9d8] hover:bg-[#ead9d8]"
                 >
-                    <span>{{
-                        surname.name_be || surname.name_ru || surname.name_pl
-                    }}</span
-                    ><Button
+                    <SurnameSpellings :surname="surname" />
+                    <Button
                         variant="outline"
                         :disabled="attachment.processing || uncertain"
                         @click="linkSurname(surname.id)"
@@ -222,23 +165,119 @@ function linkSurname(id: number) {
         <section class="archive-paper grid gap-3 p-5">
             <h2 class="text-xl">Экспарт у TXT</h2>
             <p>
-                Усе прозвішчы парафіі без фільтраў. Напісанні без перакладу на
-                выбранай мове прапускаюцца.
+                Усе прозвішчы парафіі без фільтраў. Напісанні — у выбраным
+                парадку праз прабел. Адсутныя варыянты прапускаюцца.
             </p>
-            <label for="export-language">Мова асноўнага напісання</label
-            ><select
-                id="export-language"
-                v-model="language"
-                class="rounded-md border p-2"
+            <div
+                class="grid grid-cols-2 items-end gap-3 lg:w-1/2 lg:grid-cols-4"
             >
-                <option value="be">Беларуская</option>
-                <option value="ru">Руская</option>
-                <option value="pl">Польская</option></select
-            ><a
-                :href="exportMethod.url(parish.id, { query: { language } })"
-                class="archive-button"
-                >Спампаваць TXT</a
-            >
+                <div
+                    v-for="(_, position) in exportLanguages"
+                    :key="position"
+                    class="grid min-w-0 gap-2"
+                >
+                    <label :for="`export-language-${position}`"
+                        >{{ position + 1 }}-я мова</label
+                    >
+                    <select
+                        :id="`export-language-${position}`"
+                        v-model="exportLanguages[position]"
+                        class="min-w-0 rounded-md border p-2"
+                    >
+                        <option v-if="position > 0" value="">
+                            Не дадаваць
+                        </option>
+                        <option
+                            v-for="option in languageOptions"
+                            :key="option.value"
+                            :value="option.value"
+                            :disabled="
+                                exportLanguages.some(
+                                    (selected, index) =>
+                                        selected === option.value &&
+                                        index !== position,
+                                )
+                            "
+                        >
+                            {{ option.label }}
+                        </option>
+                    </select>
+                </div>
+                <a
+                    :href="
+                        exportMethod.url(parish.id, {
+                            query: { languages: selectedExportLanguages },
+                        })
+                    "
+                    class="archive-button text-center"
+                    >Спампаваць TXT</a
+                >
+            </div>
         </section>
+        <form class="grid gap-2" @submit.prevent="search">
+            <label for="parish-surname-search"
+                >Пошук па ўсіх напісаннях у парафіі «{{
+                    parish.name_be
+                }}»</label
+            >
+            <div class="flex flex-wrap items-center gap-2">
+                <Input
+                    id="parish-surname-search"
+                    v-model="searchForm.q"
+                    type="search"
+                    maxlength="200"
+                    class="w-full sm:w-auto sm:flex-1"
+                /><SearchActions
+                    :processing="searchForm.processing"
+                    @reset="
+                        searchForm.q = '';
+                        search();
+                    "
+                />
+            </div>
+        </form>
+        <div v-if="searchForm.hasErrors" role="alert">
+            <p v-for="(error, key) in searchForm.errors" :key="key">
+                {{ error }}
+            </p>
+        </div>
+        <p v-if="searchFailed" role="alert">
+            Не ўдалося атрымаць вынікі. Паўтарыце пошук.
+        </p>
+        <p v-if="searchForm.processing" role="status">Пошук…</p>
+        <p>Прозвішчаў у спісе: {{ surnames.total }}</p>
+        <p v-if="!surnames.data.length" class="archive-paper p-6">
+            {{
+                props.search
+                    ? `У парафіі «${parish.name_be}» нічога не знойдзена. Змяніце запыт.`
+                    : `У парафіі «${parish.name_be}» пакуль няма прозвішчаў. Стварыце новае або далучыце існае.`
+            }}
+        </p>
+        <ul v-else class="archive-paper divide-y">
+            <li v-for="surname in surnames.data" :key="surname.id">
+                <Link
+                    :href="show([parish.id, surname.id])"
+                    class="block p-5 transition-colors hover:bg-[#ead9d8] focus-visible:bg-[#ead9d8]"
+                    ><SurnameSpellings :surname="surname"
+                /></Link>
+            </li>
+        </ul>
+        <nav
+            aria-label="Старонкі прозвішчаў парафіі"
+            class="flex flex-wrap items-center gap-3"
+        >
+            <Link
+                v-if="surnames.prev_page_url"
+                :href="surnames.prev_page_url"
+                class="archive-button"
+                >← Папярэдняя</Link
+            ><span>{{ surnames.current_page }} / {{ surnames.last_page }}</span
+            ><Link
+                v-if="surnames.next_page_url"
+                :href="surnames.next_page_url"
+                class="archive-button"
+                >Наступная →</Link
+            >
+        </nav>
     </div>
 </template>

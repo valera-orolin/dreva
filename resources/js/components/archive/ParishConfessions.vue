@@ -12,7 +12,7 @@ const periods = computed(() => parishConfessions(props.parish));
         <li
             v-for="(period, index) in periods"
             :key="index"
-            class="rounded-md border bg-[#f3ede3] px-3 py-1"
+            class="rounded-md border bg-[#fcf9f3] px-3 py-1 group-hover:bg-[#ead9d8]"
         >
             {{ period.confession
             }}<span v-if="period.from_year" class="text-muted-foreground">

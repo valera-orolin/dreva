@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import ConfirmDeletion from '@/components/archive/ConfirmDeletion.vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import BookForm from '@/components/archive/BookForm.vue';
+import ImportRecordsForm from '@/components/archive/ImportRecordsForm.vue';
 import RecordForm from '@/components/archive/RecordForm.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
 import MetricActCard from '@/components/archive/MetricActCard.vue';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { destroy, show } from '@/routes/archive/books';
 import { metricRecordKinds } from '@/types/archive';
@@ -28,6 +29,7 @@ const props = defineProps<{
 }>();
 const searchForm = useForm({ q: props.search });
 const deletion = useForm({});
+const importedRecords = ref<number | null>(null);
 const deletionUncertain = ref(false);
 const deletionDisabledReason = computed(() =>
     (props.book.total_records_count ?? props.book.records_count ?? 0) > 0
@@ -134,6 +136,23 @@ function loadChoices(key: 'books' | 'parishes') {
                 />
             </EditPanel>
             <EditPanel
+                title="Імпартаваць JSON"
+                variant="outline"
+                v-slot="{ setProcessing, closeAfterSave }"
+            >
+                <ImportRecordsForm
+                    :book-id="book.id"
+                    @processing="setProcessing"
+                    @cancel="closeAfterSave"
+                    @saved="
+                        (count) => {
+                            importedRecords = count;
+                            closeAfterSave();
+                        }
+                    "
+                />
+            </EditPanel>
+            <EditPanel
                 title="Рэдагаваць кнігу"
                 variant="outline"
                 :loading="!parishChoices"
@@ -159,6 +178,9 @@ function loadChoices(key: 'books' | 'parishes') {
                 >Выдаліць метрычную кнігу</ConfirmDeletion
             >
         </Heading>
+        <p v-if="importedRecords !== null" role="status">
+            Імпарт завершаны. Дададзена запісаў: {{ importedRecords }}.
+        </p>
         <section class="min-w-0">
             <nav aria-label="Тып акта" class="archive-tabs">
                 <Link
@@ -196,14 +218,10 @@ function loadChoices(key: 'books' | 'parishes') {
                         type="search"
                         class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     />
-                    <Button :disabled="searchForm.processing">Знайсці</Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        :disabled="searchForm.processing"
-                        @click="resetSearch"
-                        >Скінуць пошук</Button
-                    >
+                    <SearchActions
+                        :processing="searchForm.processing"
+                        @reset="resetSearch"
+                    />
                 </div>
                 <p v-if="searchForm.errors.q" role="alert">
                     {{ searchForm.errors.q }}

@@ -184,3 +184,36 @@ test('unused settlements can be removed while referenced settlements and their d
     $this->assertModelExists($material);
     $this->assertSoftDeleted($household);
 });
+
+test('settlement export contains every primary name in the parish regardless of search and page', function () {
+    $parish = Parish::factory()->create();
+    Settlement::factory()->count(21)->for($parish)->sequence(fn ($sequence) => [
+        'name_be' => sprintf('Вёска %02d', 21 - $sequence->index),
+        'alternative_names' => [['name' => 'NOT_EXPORTED']],
+        'settlement_type' => 'вёска',
+        'note' => 'NOT_EXPORTED',
+    ])->create();
+    foreach (['Ясень', 'Ёдкі', 'баравікі', 'Альхоўка'] as $name) {
+        Settlement::factory()->for($parish)->create(['name_be' => $name]);
+    }
+    Settlement::factory()->create(['name_be' => 'OTHER_PARISH']);
+    $this->actingAs(User::factory()->create());
+
+    $response = $this->get(route('archive.settlements.export', [$parish, 'q' => 'no match', 'page' => 999]));
+
+    $response->assertDownload("parish-{$parish->id}-settlements.txt")
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+    $names = ['Альхоўка', 'баравікі', ...array_map(fn (int $number): string => sprintf('Вёска %02d', $number), range(1, 21)), 'Ёдкі', 'Ясень'];
+    expect($response->streamedContent())->toBe(implode("\n", $names)."\n");
+});
+
+test('empty settlement export has no header or blank rows and missing parish returns 404', function () {
+    $parish = Parish::factory()->create();
+    $this->actingAs(User::factory()->create());
+
+    $response = $this->get(route('archive.settlements.export', $parish));
+
+    $response->assertDownload("parish-{$parish->id}-settlements.txt");
+    expect($response->streamedContent())->toBe('');
+    $this->get(route('archive.settlements.export', 999999))->assertNotFound();
+});

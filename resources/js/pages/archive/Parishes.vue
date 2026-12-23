@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import SearchActions from '@/components/archive/SearchActions.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import EditPanel from '@/components/archive/EditPanel.vue';
 import ParishForm from '@/components/archive/ParishForm.vue';
 import ParishConfessions from '@/components/archive/ParishConfessions.vue';
 import Heading from '@/components/archive/ArchiveHeading.vue';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { index, show } from '@/routes/archive/parishes';
 import type { Paginated, Parish } from '@/types/archive';
@@ -42,7 +42,7 @@ function resetSearch() {
             <label class="text-sm leading-6 font-normal" for="parish-search"
                 >Пошук па назвах, канфесіі і заўвагах</label
             >
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Input
                     class="w-full text-sm leading-6 font-normal sm:w-auto sm:flex-1"
                     id="parish-search"
@@ -50,14 +50,10 @@ function resetSearch() {
                     type="search"
                     placeholder="Назва або ўдакладненне"
                     maxlength="200"
-                /><Button :disabled="searchForm.processing">Знайсці</Button
-                ><Button
-                    type="button"
-                    variant="outline"
-                    :disabled="searchForm.processing"
-                    @click="resetSearch"
-                    >Скінуць пошук</Button
-                >
+                /><SearchActions
+                    :processing="searchForm.processing"
+                    @reset="resetSearch"
+                />
             </div>
             <p v-if="searchForm.errors.q" role="alert">
                 {{ searchForm.errors.q }}
@@ -82,7 +78,7 @@ function resetSearch() {
             <li v-for="parish in parishes.data" :key="parish.id">
                 <Link
                     :href="show(parish.id)"
-                    class="group grid gap-5 p-5 text-foreground hover:bg-[#f3ede3] hover:no-underline sm:p-6"
+                    class="group grid gap-5 bg-[#fcf9f3] p-5 text-foreground hover:bg-[#ead9d8] hover:no-underline sm:p-6"
                     ><h2
                         class="font-serif text-xl text-primary group-hover:underline"
                     >

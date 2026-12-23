@@ -102,7 +102,6 @@ for (const revision of [false, true]) {
             texts: { transcription: 'Original', translation: 'Translation' },
             citation: 'Old citation',
             note: 'Private note',
-            historical_number: '13',
             household_number: '14',
             confirm_duplicate: true,
         });
@@ -139,7 +138,7 @@ for (const revision of [false, true]) {
             view.form[revision ? 'revision_material_id' : 'metric_book_id'],
             2,
         );
-        for (const key of ['note', 'historical_number', 'household_number'])
+        for (const key of ['note', 'household_number'])
             assert.equal(view.form[key], '');
         assert.equal(view.form.confirm_duplicate, false);
         assert.equal(

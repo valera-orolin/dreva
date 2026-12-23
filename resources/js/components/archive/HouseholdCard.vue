@@ -11,7 +11,7 @@ defineProps<{
 </script>
 
 <template>
-    <div class="relative hover:bg-[#f3ede3]">
+    <div class="relative hover:bg-[#ead9d8]">
         <Link
             :href="
                 show({

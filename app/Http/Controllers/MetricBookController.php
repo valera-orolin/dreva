@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ImportMetricBookRecords;
+use App\Http\Requests\ImportMetricBookRecordsRequest;
 use App\Http\Requests\SaveMetricBookRequest;
 use App\Models\MetricBook;
 use App\Models\Parish;
@@ -16,6 +18,38 @@ use Throwable;
 
 class MetricBookController extends Controller
 {
+    public function previewImport(ImportMetricBookRecordsRequest $request, MetricBook $book, ImportMetricBookRecords $import): RedirectResponse
+    {
+        try {
+            $records = $import->preview($request->file('file')->getContent());
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['file' => 'Не ўдалося праверыць файл. Паспрабуйце зноў.']);
+        }
+
+        Inertia::flash('importPreview', $records);
+
+        return to_route('archive.books.show', $book);
+    }
+
+    public function importRecords(ImportMetricBookRecordsRequest $request, MetricBook $book, ImportMetricBookRecords $import): RedirectResponse
+    {
+        try {
+            $count = $import->handle($book, $request->file('file')->getContent());
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['file' => 'Не ўдалося імпартаваць файл. Нічога не захавана; паспрабуйце зноў.']);
+        }
+
+        Inertia::flash('importedRecords', $count);
+
+        return to_route('archive.books.show', $book);
+    }
+
     public function show(Request $request, MetricBook $book): Response|RedirectResponse
     {
         $kind = $request->query('kind');

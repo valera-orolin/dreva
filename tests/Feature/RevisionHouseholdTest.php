@@ -79,7 +79,7 @@ test('household edits preserve identity and replace its current text and citatio
     $this->assertDatabaseCount('archive_records', 1);
     $this->get(route('archive.households.show', [$material, $record]))->assertInertia(fn (Assert $page) => $page
         ->where('record.texts', ['transcription' => 'Выпраўленая выпіска', 'translation' => 'Пераклад двара'])
-        ->missing('record.version')->where('record.historical_number', null)->missing('revisions'));
+        ->missing('record.version')->missing('record.historical_number')->missing('revisions'));
     $this->get("/archive/materials/{$material->id}/households/{$record->id}/history")->assertNotFound();
 });
 
