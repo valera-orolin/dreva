@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Enums\SettlementType;
 use App\Models\Settlement;
+use App\Repositories\ParishRepository;
+use App\Rules\RepositoryExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +17,7 @@ class SaveSettlementRequest extends FormRequest
     }
 
     /** @return array<string, array<mixed>> */
-    public function rules(): array
+    public function rules(ParishRepository $repository): array
     {
         $settlement = $this->route('settlement');
         $existingType = $settlement instanceof Settlement ? $settlement->settlement_type : null;
@@ -25,7 +27,7 @@ class SaveSettlementRequest extends FormRequest
 
         return [
             'name_be' => ['required', 'string', 'max:255'],
-            'parish_id' => [$this->route('settlement') ? 'sometimes' : 'required', 'integer', 'exists:parishes,id'],
+            'parish_id' => ['bail', $this->route('settlement') ? 'sometimes' : 'required', 'integer', new RepositoryExists($repository->exists(...))],
             'alternative_names' => ['nullable', 'array', 'list'],
             'alternative_names.*' => ['array:name,language'],
             'alternative_names.*.name' => ['required', 'string', 'max:255'],

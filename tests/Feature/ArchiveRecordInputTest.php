@@ -19,7 +19,7 @@ function metricInputPayload(MetricBook $book, array $overrides = []): array
 test('internal input reads the complete current active record in one database statement', function () {
     $book = MetricBook::factory()->create(['year' => 1807]);
     $record = app(SaveArchiveRecord::class)->handle(metricInputPayload($book));
-    $record = app(SaveArchiveRecord::class)->handle(metricInputPayload($book, ['texts' => ['translation' => 'Актуальны пераклад'], 'citation' => 'Новы шыфр']), $record);
+    $record = app(SaveArchiveRecord::class)->handle(metricInputPayload($book, ['texts' => ['translation' => 'Актуальны пераклад'], 'citation' => 'Новы шыфр']), $record->id);
     Queue::fake();
     DB::enableQueryLog();
     DB::flushQueryLog();
@@ -45,7 +45,7 @@ test('internal input reads the complete current active record in one database st
 test('internal input excludes removed and absent identities while one current row remains', function () {
     $book = MetricBook::factory()->create();
     $record = app(SaveArchiveRecord::class)->handle(metricInputPayload($book));
-    app(DeleteArchiveRecord::class)->handle($record);
+    app(DeleteArchiveRecord::class)->handle($record->id);
     expect(app(ReadArchiveRecordInput::class)->handle($record->id))->toBeNull();
     expect(app(ReadArchiveRecordInput::class)->handle(999999))->toBeNull();
     $this->assertSoftDeleted($record);
@@ -63,7 +63,7 @@ test('revision input derives parish and preserves unknown revision metadata', fu
 test('current record storage has no version or historical number fields and no revision table', function () {
     $book = MetricBook::factory()->create();
     $record = app(SaveArchiveRecord::class)->handle(metricInputPayload($book));
-    app(SaveArchiveRecord::class)->handle(metricInputPayload($book, ['texts' => ['translation' => 'Апошні пераклад']]), $record);
+    app(SaveArchiveRecord::class)->handle(metricInputPayload($book, ['texts' => ['translation' => 'Апошні пераклад']]), $record->id);
 
     expect(Schema::hasTable('archive_record_revisions'))->toBeFalse();
     expect(Schema::hasColumn('archive_records', 'version'))->toBeFalse();

@@ -7,7 +7,11 @@ use App\Enums\RecordKind;
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use App\Models\RevisionMaterial;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\ArchiveRecordRepository;
+use App\Repositories\DatabaseTransaction;
+use App\Repositories\MetricBookRepository;
+use App\Repositories\RevisionMaterialRepository;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -16,8 +20,38 @@ class SaveArchiveRecord
 {
     use ArchiveRecordValidationRules;
 
+    public function __construct(
+        private ArchiveRecordRepository $records,
+        private MetricBookRepository $books,
+        private RevisionMaterialRepository $materials,
+        private DatabaseTransaction $transaction,
+    ) {}
+
     /** @param array<string, mixed> $data */
-    public function handle(array $data, ?ArchiveRecord $record = null): ArchiveRecord
+    public function inBook(array $data, int $bookId, ?int $recordId = null): ArchiveRecord
+    {
+        if ($recordId === null && (int) $data['metric_book_id'] !== $bookId) {
+            throw (new ModelNotFoundException)->setModel(MetricBook::class, [$bookId]);
+        }
+
+        return $this->handle($data, $recordId, bookId: $bookId);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function inMaterial(array $data, int $materialId, ?int $recordId = null): ArchiveRecord
+    {
+        $targetId = (int) ($data['revision_material_id'] ?? $materialId);
+        if ($recordId === null && $targetId !== $materialId) {
+            throw (new ModelNotFoundException)->setModel(RevisionMaterial::class, [$materialId]);
+        }
+
+        return $this->handle([
+            ...$data, 'revision_material_id' => $targetId, 'record_kind' => RecordKind::RevisionHousehold->value,
+        ], $recordId, materialId: $materialId);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function handle(array $data, ?int $recordId = null, ?int $bookId = null, ?int $materialId = null): ArchiveRecord
     {
         $validator = Validator::make($data, [
             ...$this->archiveRecordRules(($data['record_kind'] ?? null) === RecordKind::RevisionHousehold->value),
@@ -28,21 +62,24 @@ class SaveArchiveRecord
         $validator->after(fn ($validator) => $this->validateArchiveRecordFields($validator));
         $validator->validate();
 
-        return DB::transaction(function () use ($data, $record): ArchiveRecord {
-            $current = $record === null ? new ArchiveRecord : ArchiveRecord::query()->lockForUpdate()->findOrFail($record->id);
+        return $this->transaction->run(function () use ($data, $recordId, $bookId, $materialId): ArchiveRecord {
+            $current = $recordId === null ? new ArchiveRecord : $this->records->find($recordId, lock: true);
+            if ($recordId !== null) {
+                ReadArchiveRecord::ensureSource($current, $bookId, $materialId);
+            }
 
-            [$metricBookId, $revisionMaterialId, $recordKind] = $this->validateSource($data, $record === null ? null : $current);
+            [$metricBookId, $revisionMaterialId, $recordKind] = $this->validateSource($data, $recordId === null ? null : $current);
 
             $texts = array_filter(array_intersect_key($data['texts'] ?? [], ['transcription' => true, 'translation' => true]), fn ($value) => is_string($value) && preg_match('/\S/u', $value) === 1);
             if (! ($data['confirm_duplicate'] ?? false)) {
-                $this->ensureNoDuplicate($texts, $record);
+                $this->ensureNoDuplicate($texts, $recordId);
             }
 
             $current->fill(collect($data)->only(['record_kind', 'note'])->all());
             $current->metric_book_id = $metricBookId;
             $current->revision_material_id = $revisionMaterialId;
-            $this->fillRecordContent($current, $data, $texts, $recordKind, $record === null);
-            $current->save();
+            $this->fillRecordContent($current, $data, $texts, $recordKind, $recordId === null);
+            $this->records->save($current);
 
             return $current;
         });
@@ -67,14 +104,14 @@ class SaveArchiveRecord
             if (! in_array($recordKind, [RecordKind::BirthBaptism, RecordKind::Marriage, RecordKind::DeathBurial], true)) {
                 throw ValidationException::withMessages(['record_kind' => 'Метрычны акт павінен мець метрычны тып.']);
             }
-            if (! MetricBook::query()->whereKey($metricBookId)->exists()) {
+            if (! $this->books->exists($metricBookId)) {
                 throw ValidationException::withMessages(['metric_book_id' => 'Выбраная кніга не існуе.']);
             }
         } else {
             if ($recordKind !== RecordKind::RevisionHousehold) {
                 throw ValidationException::withMessages(['record_kind' => 'Рэвізскі запіс павінен быць дваром.']);
             }
-            if (! RevisionMaterial::query()->whereKey($revisionMaterialId)->exists()) {
+            if (! $this->materials->exists($revisionMaterialId)) {
                 throw ValidationException::withMessages(['revision_material_id' => 'Выбраная рэвізская казка не існуе.']);
             }
         }
@@ -86,17 +123,9 @@ class SaveArchiveRecord
     }
 
     /** @param array{transcription?: string, translation?: string} $texts */
-    private function ensureNoDuplicate(array $texts, ?ArchiveRecord $record): void
+    private function ensureNoDuplicate(array $texts, ?int $recordId): void
     {
-        $duplicate = ArchiveRecord::query()
-            ->when($record !== null, fn ($query) => $query->whereKeyNot($record->id))
-            ->where(function ($query) use ($texts): void {
-                foreach (['transcription', 'translation'] as $variant) {
-                    foreach ($texts as $text) {
-                        $query->orWhere('texts->'.$variant, $text);
-                    }
-                }
-            })->orderBy('id')->first();
+        $duplicate = $this->records->firstDuplicate($texts, $recordId);
         if ($duplicate !== null) {
             $url = $duplicate->metric_book_id !== null
                 ? route('archive.records.show', ['book' => $duplicate->metric_book_id, 'record' => $duplicate->id])

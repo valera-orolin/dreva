@@ -70,7 +70,7 @@ test('recognized concurrent unique failure becomes a form error after rollback',
     Surname::factory()->create(['name_be' => 'Кавальскі']);
     $parish = Parish::factory()->create();
 
-    expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'КАВАЛЬСКІ', 'alternative_names' => []], parish: $parish))->toThrow(ValidationException::class);
+    expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'КАВАЛЬСКІ', 'alternative_names' => []], parishId: $parish->id))->toThrow(ValidationException::class);
 
     $this->assertDatabaseCount('surnames', 1);
     $this->assertDatabaseCount('parish_surname', 0);
@@ -108,7 +108,7 @@ test('global membership editing replaces selected links atomically', function ()
 test('failed membership insert rolls back surname creation and shared edit', function () {
     $surname = Surname::factory()->create(['name_be' => 'Кавальскі']);
     foreach ([null, $surname] as $entry) {
-        expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'Змена', 'alternative_names' => [], 'parish_ids' => [999999]], $entry))->toThrow(QueryException::class);
+        expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'Змена', 'alternative_names' => [], 'parish_ids' => [999999]], $entry?->id))->toThrow(QueryException::class);
     }
     $this->assertDatabaseCount('surnames', 1);
     expect($surname->fresh()->name_be)->toBe('Кавальскі');
@@ -167,6 +167,7 @@ test('export contains all selected primary spellings and skips missing translati
     Surname::factory()->hasAttached($parish)->create(['name_be' => 'Кавальскі', 'name_ru' => 'Ковальский', 'name_pl' => 'Kowalski', 'alternative_names' => [['name' => 'NOT_EXPORTED']]]);
     Surname::factory()->hasAttached($parish)->create(['name_be' => 'Воўк', 'name_ru' => null, 'name_pl' => null]);
     Surname::factory()->create(['name_be' => 'UNLINKED']);
+    $this->expectsDatabaseQueryCount(2);
 
     $response = $this->get(route('archive.parish-surnames.export', [$parish, 'language' => $language, 'q' => 'no match', 'page' => 999]));
 
@@ -217,7 +218,7 @@ test('export rejects invalid language selections', function (mixed $languages, s
 
 test('nested reads mutations and missing resources return 404', function () {
     $parish = Parish::factory()->create();
-    $surname = Surname::factory()->create();
+    $surname = Surname::factory()->hasAttached(Parish::factory())->create();
     foreach (['get', 'patch', 'delete'] as $method) {
         $this->{$method}(route('archive.parish-surnames.'.match ($method) {
             'get' => 'show', 'patch' => 'update', 'delete' => 'destroy'
@@ -227,7 +228,7 @@ test('nested reads mutations and missing resources return 404', function () {
     $this->get(route('archive.parish-surnames.export', [999999, 'language' => 'be']))->assertNotFound();
     $this->post(route('archive.parish-surnames.attach', 999999), ['surname_id' => $surname->id])->assertNotFound();
     $this->post(route('archive.parish-surnames.attach', $parish), ['surname_id' => 999999])->assertSessionHasErrors('surname_id');
-    $this->assertDatabaseCount('parish_surname', 0);
+    $this->assertDatabaseCount('parish_surname', 1);
     expect($surname->fresh()->name_be)->not->toBe('Injected');
 });
 
@@ -250,7 +251,7 @@ test('shared edit cannot restore a membership removed since its initial read', f
     $surname = Surname::factory()->hasAttached($parish)->create(['name_be' => 'Кавальскі']);
     $surname->parishes()->detach($parish->id);
 
-    expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'Змена', 'alternative_names' => []], $surname, $parish))->toThrow(HttpException::class);
+    expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'Змена', 'alternative_names' => []], $surname->id, $parish->id))->toThrow(HttpException::class);
 
     expect($surname->fresh()->name_be)->toBe('Кавальскі');
     $this->assertDatabaseCount('parish_surname', 0);

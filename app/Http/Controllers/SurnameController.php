@@ -2,35 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ManageSurnameMembership;
+use App\Actions\ReadSurnames;
 use App\Actions\SaveSurname;
 use App\Http\Requests\DeleteSurnameRequest;
 use App\Http\Requests\SaveSurnameRequest;
-use App\Models\Parish;
 use App\Models\Surname;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SurnameController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ReadSurnames $surnames): Response
     {
         $search = $request->validate(['q' => ['nullable', 'string', 'max:200']])['q'] ?? '';
 
         return Inertia::render('archive/Surnames', [
-            'surnames' => Surname::query()->search($search)->alphabetical()->paginate(12)->withQueryString(),
+            'surnames' => $surnames->search($search),
             'search' => $search,
-            'parishes' => Inertia::optional(fn () => Parish::query()->orderBy('name_be')->orderBy('id')->get()),
+            'parishes' => Inertia::optional($surnames->parishes(...)),
         ]);
     }
 
-    public function show(Surname $surname): Response
+    public function show(int $surname, ReadSurnames $surnames): Response
     {
         return Inertia::render('archive/Surname', [
-            'surname' => $surname->load('parishes'),
-            'parishes' => Inertia::optional(fn () => Parish::query()->orderBy('name_be')->orderBy('id')->get()),
+            'surname' => $surnames->show($surname),
+            'parishes' => Inertia::optional($surnames->parishes(...)),
         ]);
     }
 
@@ -41,16 +41,14 @@ class SurnameController extends Controller
 
     public function update(SaveSurnameRequest $request, Surname $surname, SaveSurname $save): RedirectResponse
     {
-        $save->handle($request->validated(), $surname);
+        $save->handle($request->validated(), $surname->id);
 
         return to_route('archive.surnames.show', $surname);
     }
 
-    public function destroy(DeleteSurnameRequest $request, Surname $surname): RedirectResponse
+    public function destroy(DeleteSurnameRequest $request, Surname $surname, ManageSurnameMembership $memberships): RedirectResponse
     {
-        DB::transaction(function () use ($surname): void {
-            Surname::query()->lockForUpdate()->findOrFail($surname->id)->delete();
-        });
+        $memberships->delete($surname->id);
 
         return to_route('archive.surnames.index');
     }

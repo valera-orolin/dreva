@@ -49,7 +49,7 @@ test('shared validation rejects malformed direct saves before changing current s
     $before = $record->fresh()->getAttributes();
     expect(fn () => app(SaveArchiveRecord::class)->handle(array_replace([
         'metric_book_id' => $record->metric_book_id, 'record_kind' => 'Marriage', 'texts' => ['translation' => 'Не захаваць'],
-    ], $invalid), $record))->toThrow(ValidationException::class);
+    ], $invalid), $record->id))->toThrow(ValidationException::class);
     expect($record->fresh()->getAttributes())->toBe($before);
     $this->assertDatabaseCount('archive_records', 1);
 })->with([

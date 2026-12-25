@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\DeleteArchiveRecord;
+use App\Actions\ReadArchiveRecord;
 use App\Actions\SaveArchiveRecord;
-use App\Enums\RecordKind;
 use App\Http\Requests\DeleteArchiveRecordRequest;
 use App\Http\Requests\SaveHouseholdRequest;
 use App\Models\ArchiveRecord;
@@ -19,26 +19,23 @@ use Throwable;
 
 class HouseholdController extends Controller
 {
-    public function show(RevisionMaterial $material, ArchiveRecord $record): Response
+    public function show(int $material, int $record, ReadArchiveRecord $read): Response
     {
-        $this->checkParent($material, $record);
+        $details = $read->inMaterial($material, $record);
+        $settlement = $details['material']->settlement;
 
         return Inertia::render('archive/Record', [
-            'parish' => $material->settlement->parish,
-            'settlement' => $material->settlement,
-            'material' => $material->load('settlement.parish'),
-            'record' => $record,
-            'materials' => Inertia::optional(fn () => RevisionMaterial::query()
-                ->with('settlement.parish')->orderByRaw('year IS NULL')->orderBy('year')->orderBy('id')->get()),
+            'parish' => $settlement->parish,
+            'settlement' => $settlement,
+            ...$details,
+            'materials' => Inertia::optional($read->materials(...)),
         ]);
     }
 
     public function store(SaveHouseholdRequest $request, RevisionMaterial $material, SaveArchiveRecord $save): RedirectResponse
     {
-        $targetId = $request->filled('revision_material_id') ? $request->integer('revision_material_id') : $material->id;
-        abort_unless($targetId === $material->id, 404);
         try {
-            $record = $save->handle([...$request->validated(), 'revision_material_id' => $material->id, 'record_kind' => RecordKind::RevisionHousehold->value]);
+            $record = $save->inMaterial($request->validated(), $material->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -58,10 +55,8 @@ class HouseholdController extends Controller
 
     public function update(SaveHouseholdRequest $request, RevisionMaterial $material, ArchiveRecord $record, SaveArchiveRecord $save): RedirectResponse
     {
-        $this->checkParent($material, $record);
-        $targetId = $request->filled('revision_material_id') ? $request->integer('revision_material_id') : $material->id;
         try {
-            $record = $save->handle([...$request->validated(), 'revision_material_id' => $targetId, 'record_kind' => RecordKind::RevisionHousehold->value], $record);
+            $record = $save->inMaterial($request->validated(), $material->id, $record->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -78,9 +73,8 @@ class HouseholdController extends Controller
 
     public function destroy(DeleteArchiveRecordRequest $request, RevisionMaterial $material, ArchiveRecord $record, DeleteArchiveRecord $delete): RedirectResponse
     {
-        $this->checkParent($material, $record);
         try {
-            $delete->handle($record);
+            $delete->handle($record->id, materialId: $material->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -88,11 +82,6 @@ class HouseholdController extends Controller
         }
 
         return to_route('archive.materials.show', $material);
-    }
-
-    private function checkParent(RevisionMaterial $material, ArchiveRecord $record): void
-    {
-        abort_unless($record->revision_material_id === $material->id, 404);
     }
 
     private function failed(Throwable $exception): never

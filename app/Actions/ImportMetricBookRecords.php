@@ -4,9 +4,7 @@ namespace App\Actions;
 
 use App\Enums\DateEvent;
 use App\Enums\RecordKind;
-use App\Models\ArchiveRecord;
-use App\Models\MetricBook;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\ArchiveRecordRepository;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +28,7 @@ class ImportMetricBookRecords
         'record' => DateEvent::Unspecified->value,
     ];
 
-    public function __construct(private SaveArchiveRecord $save) {}
+    public function __construct(private SaveArchiveRecord $save, private ArchiveRecordRepository $repository) {}
 
     /** @return list<array{type: string, transcription: string, translation: string, source: string, dates: list<array{type: string, date: string}>}> */
     public function preview(string $json): array
@@ -41,19 +39,17 @@ class ImportMetricBookRecords
         return $records;
     }
 
-    public function handle(MetricBook $book, string $json): int
+    public function handle(int $bookId, string $json): int
     {
         $records = $this->readRecords($json);
 
-        return DB::transaction(function () use ($book, $records): int {
-            DB::statement('LOCK TABLE archive_records IN SHARE ROW EXCLUSIVE MODE');
-            MetricBook::query()->lockForUpdate()->findOrFail($book->id);
+        return $this->repository->importIntoBook($bookId, function () use ($bookId, $records): int {
             $this->ensureNoDuplicates($records);
 
             foreach ($records as $index => $record) {
                 try {
                     $this->save->handle([
-                        'metric_book_id' => $book->id,
+                        'metric_book_id' => $bookId,
                         'record_kind' => self::RECORD_KINDS[$record['type']],
                         'texts' => [
                             'transcription' => $record['transcription'],
@@ -141,16 +137,8 @@ class ImportMetricBookRecords
     {
         $texts = array_unique(array_merge(array_column($records, 'transcription'), array_column($records, 'translation')));
         $existingTexts = [];
-        foreach (array_chunk($texts, 200) as $chunk) {
-            $matches = ArchiveRecord::query()
-                ->whereIn('texts->transcription', $chunk)
-                ->orWhereIn('texts->translation', $chunk)
-                ->get(['texts']);
-            foreach ($matches as $match) {
-                foreach ($match->texts as $text) {
-                    $existingTexts[hash('sha256', $text)] = true;
-                }
-            }
+        foreach ($this->repository->existingTexts($texts) as $text) {
+            $existingTexts[hash('sha256', $text)] = true;
         }
 
         foreach ($records as $index => $record) {

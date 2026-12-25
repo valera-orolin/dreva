@@ -3,6 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\MetricBook;
+use App\Repositories\MetricBookRepository;
+use App\Repositories\ParishRepository;
+use App\Rules\RepositoryExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -14,29 +17,25 @@ class SaveMetricBookRequest extends FormRequest
     }
 
     /** @return array<string, array<mixed>> */
-    public function rules(): array
+    public function rules(ParishRepository $repository): array
     {
         return [
-            'parish_id' => ['required', 'integer', 'exists:parishes,id'],
+            'parish_id' => ['bail', 'required', 'integer', new RepositoryExists($repository->exists(...))],
             'year' => ['required', 'integer', 'between:1,9999'],
             'confirm_impact' => ['sometimes', 'boolean'],
         ];
     }
 
     /** @return array<callable(Validator): void> */
-    public function after(): array
+    public function after(MetricBookRepository $books): array
     {
-        return [function (Validator $validator): void {
+        return [function (Validator $validator) use ($books): void {
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
             $book = $this->route('book');
             $bookId = $book instanceof MetricBook ? $book->id : null;
-            $existing = MetricBook::query()
-                ->where('parish_id', $this->integer('parish_id'))
-                ->where('year', $this->integer('year'))
-                ->when($bookId !== null, fn ($query) => $query->whereKeyNot($bookId))
-                ->first();
+            $existing = $books->forYear($this->integer('parish_id'), $this->integer('year'), $bookId);
             if ($existing !== null) {
                 $validator->errors()->add('year', 'Кніга гэтай парафіі за гэты год ужо існуе.');
                 $validator->errors()->add('existing_book', route('archive.books.show', $existing));

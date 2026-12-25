@@ -3,20 +3,22 @@
 namespace App\Actions;
 
 use App\Enums\RecordKind;
-use App\Models\ArchiveRecord;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\ArchiveRecordRepository;
+use App\Repositories\DatabaseTransaction;
 
 class DeleteArchiveRecord
 {
-    public function handle(ArchiveRecord $record): void
+    public function __construct(
+        private ArchiveRecordRepository $records,
+        private DatabaseTransaction $transaction,
+    ) {}
+
+    public function handle(int $recordId, ?int $bookId = null, ?int $materialId = null): void
     {
-        DB::transaction(function () use ($record): void {
-            $current = ArchiveRecord::query()->lockForUpdate()->findOrFail($record->id);
-            if ($current->record_kind === RecordKind::RevisionHousehold->value) {
-                $current->forceDelete();
-            } else {
-                $current->delete();
-            }
+        $this->transaction->run(function () use ($recordId, $bookId, $materialId): void {
+            $record = $this->records->find($recordId, lock: true);
+            ReadArchiveRecord::ensureSource($record, $bookId, $materialId);
+            $this->records->delete($record, $record->record_kind === RecordKind::RevisionHousehold->value);
         });
     }
 }

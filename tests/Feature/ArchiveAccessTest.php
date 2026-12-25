@@ -2,6 +2,7 @@
 
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
+use App\Models\Parish;
 use App\Models\RevisionMaterial;
 use App\Models\Settlement;
 use App\Models\Surname;
@@ -91,6 +92,64 @@ test('records must match the book in every nested route', function () {
     $this->post(route('archive.records.store', $book), ['metric_book_id' => $wrong->id, 'record_kind' => 'Marriage', 'texts' => ['transcription' => 'Injected'], 'dates' => []])->assertNotFound();
     expect($record->fresh()->metric_book_id)->toBe($book->id);
     $this->assertDatabaseCount('archive_records', 1);
+});
+
+test('record detail loads the record and each ancestor once', function (string $parentModel, string $parentKey, string $kind, string $routeName, int $queryCount) {
+    $parent = $parentModel::factory()->create();
+    $record = ArchiveRecord::factory()->create([
+        'metric_book_id' => null,
+        'revision_material_id' => null,
+        $parentKey => $parent->id,
+        'record_kind' => $kind,
+    ]);
+    $this->actingAs(User::factory()->create());
+    $this->expectsDatabaseQueryCount($queryCount);
+
+    $this->get(route($routeName, [$parent, $record]))->assertOk();
+})->with([
+    'metric act' => [MetricBook::class, 'metric_book_id', 'Marriage', 'archive.records.show', 3],
+    'revision household' => [RevisionMaterial::class, 'revision_material_id', 'RevisionHousehold', 'archive.households.show', 4],
+]);
+
+test('malformed archive route ids cannot select an existing book by numeric prefix', function () {
+    $book = MetricBook::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('archive.books.show', $book->id.'invalid'))
+        ->assertNotFound();
+});
+
+test('archive pages load their route resource once', function (string $model, string $routeName, int $queryCount) {
+    $resource = $model::factory()->create();
+    $this->actingAs(User::factory()->create());
+    $this->expectsDatabaseQueryCount($queryCount);
+
+    $this->get(route($routeName, $resource))->assertOk();
+})->with([
+    'parish' => [Parish::class, 'archive.parishes.show', 1],
+    'parish books' => [Parish::class, 'archive.parishes.books', 2],
+    'parish settlements' => [Parish::class, 'archive.settlements.index', 2],
+    'parish surnames' => [Parish::class, 'archive.parish-surnames.index', 2],
+    'book' => [MetricBook::class, 'archive.books.show', 3],
+    'settlement' => [Settlement::class, 'archive.settlements.show', 2],
+    'settlement materials' => [Settlement::class, 'archive.materials.index', 3],
+    'revision material' => [RevisionMaterial::class, 'archive.materials.show', 4],
+    'surname' => [Surname::class, 'archive.surnames.show', 2],
+]);
+
+test('parish surname detail loads the parish and scoped surname once', function () {
+    $parish = Parish::factory()->create();
+    $surname = Surname::factory()->hasAttached($parish)->create();
+    $this->actingAs(User::factory()->create());
+    $this->expectsDatabaseQueryCount(3);
+
+    $this->get(route('archive.parish-surnames.show', [$parish, $surname]))->assertOk();
+});
+
+test('a missing book returns 404 before invalid search parameters are reported', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('archive.books.show', ['book' => PHP_INT_MAX, 'q' => ['invalid']]))->assertNotFound();
 });
 
 test('logout closes archive reads and public pages receive no research props', function () {

@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ManageSurnameMembership;
+use App\Actions\ReadParish;
+use App\Actions\ReadSurnames;
 use App\Actions\SaveSurname;
+use App\Http\Requests\AttachSurnameRequest;
 use App\Http\Requests\DeleteSurnameRequest;
 use App\Http\Requests\SaveSurnameRequest;
 use App\Models\Parish;
 use App\Models\Surname;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,68 +20,57 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ParishSurnameController extends Controller
 {
-    public function index(Request $request, Parish $parish): Response
+    public function index(Request $request, int $parish, ReadParish $parishes, ReadSurnames $surnames): Response
     {
+        $parishDetails = $parishes->show($parish);
         $data = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'dictionary_q' => ['nullable', 'string', 'max:200']]);
+        $search = $data['q'] ?? '';
         $dictionarySearch = trim($data['dictionary_q'] ?? '');
 
         return Inertia::render('archive/ParishSurnames', [
-            'parish' => $parish,
-            'surnames' => $parish->surnames()->search($data['q'] ?? '')->alphabetical()->paginate(12)->withQueryString(),
-            'search' => $data['q'] ?? '',
+            'parish' => $parishDetails,
+            ...$surnames->inParish($parishDetails, $search, $dictionarySearch),
+            'search' => $search,
             'dictionarySearch' => $dictionarySearch,
-            'dictionary' => $dictionarySearch !== '' ? Surname::query()
-                ->whereDoesntHave('parishes', fn ($query) => $query->whereKey($parish->id))
-                ->search($dictionarySearch)->alphabetical()->paginate(12, ['*'], 'dictionary_page')->withQueryString() : null,
         ]);
     }
 
-    public function show(Parish $parish, Surname $surname): Response
+    public function show(int $parish, int $surname, ReadSurnames $surnames): Response
     {
-        abort_unless($parish->surnames()->whereKey($surname->id)->exists(), 404);
-
-        return Inertia::render('archive/Surname', ['parish' => $parish, 'surname' => $surname->load('parishes')]);
+        return Inertia::render('archive/Surname', $surnames->showInParish($parish, $surname));
     }
 
     public function store(SaveSurnameRequest $request, Parish $parish, SaveSurname $save): RedirectResponse
     {
-        $save->handle($request->validated(), parish: $parish);
+        $save->handle($request->validated(), parishId: $parish->id);
 
         return to_route('archive.parish-surnames.index', $parish);
     }
 
     public function update(SaveSurnameRequest $request, Parish $parish, Surname $surname, SaveSurname $save): RedirectResponse
     {
-        abort_unless($parish->surnames()->whereKey($surname->id)->exists(), 404);
-        $save->handle($request->validated(), $surname, $parish);
+        $save->handle($request->validated(), $surname->id, $parish->id);
 
         return to_route('archive.parish-surnames.show', [$parish, $surname]);
     }
 
-    public function attach(Request $request, Parish $parish): RedirectResponse
+    public function attach(AttachSurnameRequest $request, Parish $parish, ManageSurnameMembership $memberships): RedirectResponse
     {
-        $data = $request->validate(['surname_id' => ['required', 'integer', Rule::exists('surnames', 'id')]]);
-        DB::transaction(function () use ($data, $parish): void {
-            $surname = Surname::query()->lockForUpdate()->findOrFail((int) $data['surname_id']);
-            $surname->parishes()->syncWithoutDetaching([$parish->id]);
-        });
+        $memberships->attach($parish->id, $request->integer('surname_id'));
 
         return to_route('archive.parish-surnames.index', $parish);
     }
 
-    public function destroy(DeleteSurnameRequest $request, Parish $parish, Surname $surname): RedirectResponse
+    public function destroy(DeleteSurnameRequest $request, Parish $parish, Surname $surname, ManageSurnameMembership $memberships): RedirectResponse
     {
-        DB::transaction(function () use ($parish, $surname): void {
-            $surname = Surname::query()->lockForUpdate()->findOrFail($surname->id);
-            abort_unless($surname->parishes()->whereKey($parish->id)->exists(), 404);
-            $surname->parishes()->detach($parish->id);
-        });
+        $memberships->detach($parish->id, $surname->id);
 
         return to_route('archive.parish-surnames.index', $parish);
     }
 
-    public function export(Request $request, Parish $parish): StreamedResponse
+    public function export(Request $request, int $parish, ReadParish $parishes, ReadSurnames $surnames): StreamedResponse
     {
+        $parishDetails = $parishes->show($parish);
         $data = $request->validate([
             'language' => ['required_without:languages', Rule::in(['be', 'ru', 'pl'])],
             'languages' => ['required_without:language', 'array', 'list', 'min:1', 'max:3'],
@@ -87,19 +79,10 @@ class ParishSurnameController extends Controller
         $languages = $data['languages'] ?? [$data['language']];
         $languageSuffix = implode('-', $languages);
 
-        return response()->streamDownload(function () use ($parish, $languages): void {
-            foreach ($parish->surnames()->alphabetical()->cursor() as $surname) {
-                $spellings = [];
-                foreach ($languages as $language) {
-                    $spelling = $surname->{'name_'.$language};
-                    if ($spelling !== null) {
-                        $spellings[] = $spelling;
-                    }
-                }
-                if ($spellings !== []) {
-                    echo implode(' ', $spellings)."\n";
-                }
+        return response()->streamDownload(function () use ($parishDetails, $languages, $surnames): void {
+            foreach ($surnames->export($parishDetails, $languages) as $line) {
+                echo $line."\n";
             }
-        }, "parish-{$parish->id}-surnames-{$languageSuffix}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }, "parish-{$parish}-surnames-{$languageSuffix}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

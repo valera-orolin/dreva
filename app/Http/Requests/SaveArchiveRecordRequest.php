@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Concerns\ArchiveRecordValidationRules;
 use App\Enums\RecordKind;
+use App\Repositories\MetricBookRepository;
+use App\Rules\RepositoryExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -18,11 +20,11 @@ class SaveArchiveRecordRequest extends FormRequest
     }
 
     /** @return array<string, array<mixed>> */
-    public function rules(): array
+    public function rules(MetricBookRepository $repository): array
     {
         return [
             'save_and_continue' => ['sometimes', 'boolean'],
-            'metric_book_id' => ['required', 'integer', 'exists:metric_books,id'],
+            'metric_book_id' => ['bail', 'required', 'integer', new RepositoryExists($repository->exists(...))],
             'record_kind' => ['required', Rule::in([RecordKind::BirthBaptism->value, RecordKind::Marriage->value, RecordKind::DeathBurial->value])],
             ...$this->archiveRecordRules(false),
         ];

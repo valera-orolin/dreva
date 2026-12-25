@@ -2,34 +2,38 @@
 
 namespace App\Actions;
 
-use App\Models\Parish;
 use App\Models\Surname;
+use App\Repositories\DatabaseTransaction;
+use App\Repositories\SurnameRepository;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SaveSurname
 {
+    public function __construct(
+        private SurnameRepository $surnames,
+        private DatabaseTransaction $transaction,
+    ) {}
+
     /** @param array<string, mixed> $data */
-    public function handle(array $data, ?Surname $surname = null, ?Parish $parish = null): Surname
+    public function handle(array $data, ?int $surnameId = null, ?int $parishId = null): Surname
     {
         try {
-            return DB::transaction(function () use ($data, $surname, $parish): Surname {
-                $isNew = $surname === null;
-                $surname = $surname ? Surname::query()->lockForUpdate()->findOrFail($surname->id) : new Surname;
-                if ($parish && ! $isNew) {
-                    abort_unless($surname->parishes()->whereKey($parish->id)->exists(), 404);
+            return $this->transaction->run(function () use ($data, $surnameId, $parishId): Surname {
+                $surname = $surnameId === null ? new Surname : $this->surnames->find($surnameId, lock: true);
+                if ($parishId !== null && $surnameId !== null) {
+                    abort_unless($this->surnames->belongsToParish($surname, $parishId), 404);
                 }
                 foreach (['be', 'ru', 'pl'] as $language) {
                     $data['name_'.$language] = Surname::spelling($data['name_'.$language] ?? null);
                 }
                 $surname->fill(Arr::only($data, ['name_be', 'name_ru', 'name_pl', 'alternative_names']));
-                $surname->save();
-                if ($parish) {
-                    $surname->parishes()->syncWithoutDetaching([$parish->id]);
+                $this->surnames->save($surname);
+                if ($parishId !== null) {
+                    $this->surnames->attach($surname, $parishId);
                 } elseif (array_key_exists('parish_ids', $data)) {
-                    $surname->parishes()->sync($data['parish_ids']);
+                    $this->surnames->sync($surname, $data['parish_ids']);
                 }
 
                 return $surname;

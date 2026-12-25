@@ -4,6 +4,9 @@ namespace App\Http\Requests;
 
 use App\Models\RevisionMaterial;
 use App\Models\Settlement;
+use App\Repositories\RevisionMaterialRepository;
+use App\Repositories\SettlementRepository;
+use App\Rules\RepositoryExists;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -15,18 +18,18 @@ class SaveRevisionMaterialRequest extends FormRequest
     }
 
     /** @return array<string, array<mixed>> */
-    public function rules(): array
+    public function rules(SettlementRepository $repository): array
     {
         return [
-            'settlement_id' => ['sometimes', 'integer', 'exists:settlements,id'],
+            'settlement_id' => ['bail', 'sometimes', 'integer', new RepositoryExists($repository->exists(...))],
             'year' => ['nullable', 'integer', 'between:1,9999'],
         ];
     }
 
     /** @return array<callable(Validator): void> */
-    public function after(): array
+    public function after(RevisionMaterialRepository $materials): array
     {
-        return [function (Validator $validator): void {
+        return [function (Validator $validator) use ($materials): void {
             if ($validator->errors()->isNotEmpty()) {
                 return;
             }
@@ -37,11 +40,7 @@ class SaveRevisionMaterialRequest extends FormRequest
                 : ($settlement instanceof Settlement ? $settlement->id : null);
             $materialId = $material instanceof RevisionMaterial ? $material->id : null;
             $year = $this->input('year', $material instanceof RevisionMaterial ? $material->year : null);
-            if (RevisionMaterial::query()
-                ->where('settlement_id', $settlementId)
-                ->where('year', $year)
-                ->when($materialId !== null, fn ($query) => $query->whereKeyNot($materialId))
-                ->exists()) {
+            if ($settlementId !== null && $materials->hasYear($settlementId, $year === null ? null : (int) $year, $materialId)) {
                 $validator->errors()->add('year', $year === null
                     ? 'Рэвізская казка гэтага населенага пункта без пазначанага года ўжо існуе.'
                     : 'Рэвізская казка гэтага населенага пункта за гэты год ужо існуе.');

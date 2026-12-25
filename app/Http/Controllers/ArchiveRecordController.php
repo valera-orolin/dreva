@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\DeleteArchiveRecord;
+use App\Actions\ReadArchiveRecord;
 use App\Actions\SaveArchiveRecord;
 use App\Http\Requests\DeleteArchiveRecordRequest;
 use App\Http\Requests\SaveArchiveRecordRequest;
@@ -18,21 +19,18 @@ use Throwable;
 
 class ArchiveRecordController extends Controller
 {
-    public function show(MetricBook $book, ArchiveRecord $record): Response
+    public function show(int $book, int $record, ReadArchiveRecord $read): Response
     {
-        $this->checkParent($book, $record);
-
         return Inertia::render('archive/Record', [
-            'book' => $book->load('parish'), 'record' => $record,
-            'books' => Inertia::optional(fn () => MetricBook::query()->with('parish')->orderBy('year')->orderBy('id')->get()),
+            ...$read->inBook($book, $record),
+            'books' => Inertia::optional($read->books(...)),
         ]);
     }
 
     public function store(SaveArchiveRecordRequest $request, MetricBook $book, SaveArchiveRecord $save): RedirectResponse
     {
-        abort_unless($request->integer('metric_book_id') === $book->id, 404);
         try {
-            $record = $save->handle($request->validated());
+            $record = $save->inBook($request->validated(), $book->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -52,9 +50,8 @@ class ArchiveRecordController extends Controller
 
     public function update(SaveArchiveRecordRequest $request, MetricBook $book, ArchiveRecord $record, SaveArchiveRecord $save): RedirectResponse
     {
-        $this->checkParent($book, $record);
         try {
-            $record = $save->handle($request->validated(), $record);
+            $record = $save->inBook($request->validated(), $book->id, $record->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -71,9 +68,8 @@ class ArchiveRecordController extends Controller
 
     public function destroy(DeleteArchiveRecordRequest $request, MetricBook $book, ArchiveRecord $record, DeleteArchiveRecord $delete): RedirectResponse
     {
-        $this->checkParent($book, $record);
         try {
-            $delete->handle($record);
+            $delete->handle($record->id, bookId: $book->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -81,11 +77,6 @@ class ArchiveRecordController extends Controller
         }
 
         return to_route('archive.books.show', $book);
-    }
-
-    private function checkParent(MetricBook $book, ArchiveRecord $record): void
-    {
-        abort_unless($record->metric_book_id === $book->id, 404);
     }
 
     private function failed(Throwable $exception): never
