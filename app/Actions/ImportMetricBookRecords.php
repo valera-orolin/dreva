@@ -56,6 +56,8 @@ class ImportMetricBookRecords
                             'translation' => $record['translation'],
                         ],
                         'citation' => $record['source'],
+                        // The batch already passed the duplicate check under the archive table lock.
+                        'confirm_duplicate' => true,
                         'dates' => array_map(function (array $date): array {
                             [$year, $month, $day] = array_map('intval', explode('-', $date['date']));
 
@@ -63,10 +65,7 @@ class ImportMetricBookRecords
                         }, $record['dates']),
                     ]);
                 } catch (ValidationException $exception) {
-                    $message = isset($exception->errors()['duplicate'])
-                        ? 'Транскрыпцыя ці пераклад ужо існуе (у архіве або раней у гэтым файле).'
-                        : $exception->validator->errors()->first();
-                    $this->invalidRecord($index, $message);
+                    $this->invalidRecord($index, $exception->validator->errors()->first());
                 }
             }
 

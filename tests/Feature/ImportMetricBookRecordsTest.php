@@ -4,6 +4,7 @@ use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 /** @return array{type: string, transcription: string, translation: string, dates: array, source: string} */
 function metricJsonRecord(string $suffix = '1'): array
@@ -51,6 +52,25 @@ test('verified users import all record kinds with unchanged texts sources and hi
         ['event' => 'Unspecified', 'year' => 1803, 'month' => 3, 'day' => 2],
     ]);
     expect($records[3]->dates)->toEqual([]);
+});
+
+test('importing multiple records searches archive texts in one batch', function () {
+    $book = MetricBook::factory()->create();
+    $this->actingAs(User::factory()->create());
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    try {
+        $this->post(route('archive.books.import', $book), ['file' => metricJsonUpload([metricJsonRecord(), metricJsonRecord('2')])])
+            ->assertSessionHasNoErrors();
+        $queries = DB::getQueryLog();
+    } finally {
+        DB::disableQueryLog();
+    }
+
+    $duplicateQueries = array_filter(array_column($queries, 'query'), fn (string $query): bool => str_contains($query, '"archive_records"') && str_contains($query, "->>'transcription'"));
+    expect($duplicateQueries)->toHaveCount(1);
+    $this->assertDatabaseCount('archive_records', 2);
 });
 
 test('a duplicate in another book rejects the whole file even when earlier records are new', function (string $existingVariant, string $incomingVariant) {
