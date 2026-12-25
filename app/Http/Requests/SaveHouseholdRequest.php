@@ -6,18 +6,12 @@ use App\Concerns\ArchiveRecordValidationRules;
 use App\Enums\RecordKind;
 use App\Repositories\RevisionMaterialRepository;
 use App\Rules\RepositoryExists;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-class SaveHouseholdRequest extends FormRequest
+class SaveHouseholdRequest extends ArchiveRecordMutationRequest
 {
     use ArchiveRecordValidationRules;
-
-    public function authorize(): bool
-    {
-        return $this->user()?->hasVerifiedEmail() ?? false;
-    }
 
     /** @return array<string, array<mixed>> */
     public function rules(RevisionMaterialRepository $repository): array

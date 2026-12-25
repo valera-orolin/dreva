@@ -7,6 +7,8 @@ use App\Models\RevisionMaterial;
 use App\Models\Settlement;
 use App\Models\Surname;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -118,6 +120,48 @@ test('malformed archive route ids cannot select an existing book by numeric pref
         ->get(route('archive.books.show', $book->id.'invalid'))
         ->assertNotFound();
 });
+
+dataset('archive record mutations', [
+    'update metric act' => ['patch', 'archive.records.update', MetricBook::class, 'metric_book_id', 'Marriage'],
+    'delete metric act' => ['delete', 'archive.records.destroy', MetricBook::class, 'metric_book_id', 'Marriage'],
+    'update revision household' => ['patch', 'archive.households.update', RevisionMaterial::class, 'revision_material_id', 'RevisionHousehold'],
+    'delete revision household' => ['delete', 'archive.households.destroy', RevisionMaterial::class, 'revision_material_id', 'RevisionHousehold'],
+]);
+
+test('record mutations load the target once under a lock', function (string $method, string $routeName, string $parentModel, string $parentKey, string $kind) {
+    $parent = $parentModel::factory()->create();
+    $record = ArchiveRecord::factory()->create([
+        'metric_book_id' => null,
+        'revision_material_id' => null,
+        $parentKey => $parent->id,
+        'record_kind' => $kind,
+    ]);
+    $this->actingAs(User::factory()->create());
+
+    $recordLookups = [];
+    DB::listen(function (QueryExecuted $query) use (&$recordLookups): void {
+        if (str_starts_with($query->sql, 'select * from "archive_records" where "archive_records"."id" =')) {
+            $recordLookups[] = $query->sql;
+        }
+    });
+    $this->{$method}(route($routeName, [$parent, $record]), [
+        $parentKey => $parent->id,
+        'record_kind' => $kind,
+        'texts' => ['transcription' => 'Updated text'],
+        'confirmed' => true,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($recordLookups)->toHaveCount(1);
+    expect($recordLookups[0])->toEndWith('for update');
+})->with('archive record mutations');
+
+test('mutating a missing record returns 404 even with an invalid payload', function (string $method, string $routeName, string $parentModel, string $parentKey, string $kind) {
+    $parent = $parentModel::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->json(strtoupper($method), route($routeName, [$parent, PHP_INT_MAX]))
+        ->assertNotFound();
+})->with('archive record mutations');
 
 test('archive pages load their route resource once', function (string $model, string $routeName, int $queryCount) {
     $resource = $model::factory()->create();

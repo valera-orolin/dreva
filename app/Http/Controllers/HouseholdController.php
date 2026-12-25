@@ -7,7 +7,6 @@ use App\Actions\ReadArchiveRecord;
 use App\Actions\SaveArchiveRecord;
 use App\Http\Requests\DeleteArchiveRecordRequest;
 use App\Http\Requests\SaveHouseholdRequest;
-use App\Models\ArchiveRecord;
 use App\Models\RevisionMaterial;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -53,10 +52,10 @@ class HouseholdController extends Controller
         return to_route('archive.households.show', ['material' => $record->revision_material_id, 'record' => $record]);
     }
 
-    public function update(SaveHouseholdRequest $request, RevisionMaterial $material, ArchiveRecord $record, SaveArchiveRecord $save): RedirectResponse
+    public function update(SaveHouseholdRequest $request, RevisionMaterial $material, int $record, SaveArchiveRecord $save): RedirectResponse
     {
         try {
-            $record = $save->inMaterial($request->validated(), $material->id, $record->id);
+            $savedRecord = $save->inMaterial($request->validated(), $material->id, $record);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -68,13 +67,13 @@ class HouseholdController extends Controller
             return redirect()->to($previousUrl);
         }
 
-        return to_route('archive.households.show', ['material' => $record->revision_material_id, 'record' => $record]);
+        return to_route('archive.households.show', ['material' => $savedRecord->revision_material_id, 'record' => $savedRecord]);
     }
 
-    public function destroy(DeleteArchiveRecordRequest $request, RevisionMaterial $material, ArchiveRecord $record, DeleteArchiveRecord $delete): RedirectResponse
+    public function destroy(DeleteArchiveRecordRequest $request, RevisionMaterial $material, int $record, DeleteArchiveRecord $delete): RedirectResponse
     {
         try {
-            $delete->handle($record->id, materialId: $material->id);
+            $delete->handle($record, materialId: $material->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {

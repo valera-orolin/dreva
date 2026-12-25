@@ -53,21 +53,7 @@ class AppServiceProvider extends ServiceProvider
                 $id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                 abort_if($id === false || ! ctype_digit($value), 404);
 
-                if ($route->named(
-                    'archive.books.show',
-                    'archive.households.show',
-                    'archive.materials.index',
-                    'archive.materials.show',
-                    'archive.parish-surnames.export',
-                    'archive.parish-surnames.index',
-                    'archive.parish-surnames.show',
-                    'archive.parishes.books',
-                    'archive.parishes.show',
-                    'archive.records.show',
-                    'archive.settlements.index',
-                    'archive.settlements.show',
-                    'archive.surnames.show',
-                )) {
+                if (in_array($parameter, $route->getMetadata('archive_ids', []), true)) {
                     return $id;
                 }
 
