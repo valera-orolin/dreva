@@ -119,7 +119,8 @@ function materialYear(material: RevisionMaterial) {
                 v-slot="{ setProcessing, closeAfterSave }"
                 ><RecordForm
                     v-if="materialChoices"
-                    :material="material"
+                    source="revision"
+                    :parent-id="material.id"
                     :materials="materialChoices"
                     @processing="setProcessing"
                     @saved="closeAfterSave"
@@ -199,7 +200,8 @@ function materialYear(material: RevisionMaterial) {
                                 <RecordForm
                                     v-if="materialChoices"
                                     :record="record"
-                                    :material="material"
+                                    source="revision"
+                                    :parent-id="material.id"
                                     :materials="materialChoices"
                                     @processing="setProcessing"
                                     @saved="closeAfterSave"

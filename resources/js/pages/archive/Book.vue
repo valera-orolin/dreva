@@ -129,7 +129,8 @@ function loadChoices(key: 'books' | 'parishes') {
             >
                 <RecordForm
                     v-if="bookChoices"
-                    :book="book"
+                    source="metric"
+                    :parent-id="book.id"
                     :books="bookChoices"
                     @processing="setProcessing"
                     @saved="closeAfterSave"
@@ -258,7 +259,8 @@ function loadChoices(key: 'books' | 'parishes') {
                                 <RecordForm
                                     v-if="bookChoices"
                                     :record="record"
-                                    :book="book"
+                                    source="metric"
+                                    :parent-id="book.id"
                                     :books="bookChoices"
                                     @processing="setProcessing"
                                     @saved="closeAfterSave"

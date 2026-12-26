@@ -1,37 +1,20 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { useForm } from '@inertiajs/vue3';
-import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import FormActions from '@/components/archive/FormActions.vue';
 import FormFields from '@/components/archive/FormFields.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { show as showBook } from '@/routes/archive/books';
-import {
-    show as showHousehold,
-    store as storeHousehold,
-    update as updateHousehold,
-} from '@/routes/archive/households';
-import { show as showMaterial } from '@/routes/archive/materials';
-import {
-    show as showMetric,
-    store as storeMetric,
-    update as updateMetric,
-} from '@/routes/archive/records';
+import { useArchiveRecordSave } from '@/composables/useArchiveRecordSave';
+import type { ArchiveRecordSource } from '@/composables/useArchiveRecordSave';
 import { dateEvents, metricRecordKinds } from '@/types/archive';
-import type {
-    ArchiveRecord,
-    Book,
-    PartialDate,
-    RecordKind,
-    RevisionMaterial,
-} from '@/types/archive';
+import type { ArchiveRecord, Book, RevisionMaterial } from '@/types/archive';
 
 const props = defineProps<{
-    book?: Book | null;
+    source: ArchiveRecordSource;
+    parentId: number;
     books?: Book[];
-    material?: RevisionMaterial | null;
     materials?: RevisionMaterial[];
     record?: ArchiveRecord | null;
 }>();
@@ -39,107 +22,22 @@ const emit = defineEmits<{
     processing: [value: boolean];
     saved: [];
 }>();
-const revisionMode = computed(() => Boolean(props.material && !props.book));
-const uncertain = ref(false);
+const revisionMode = computed(() => props.source === 'revision');
 const formElement = ref<HTMLFormElement | null>(null);
-type NextRecord = Pick<
-    ArchiveRecord,
-    | 'metric_book_id'
-    | 'revision_material_id'
-    | 'record_kind'
-    | 'dates'
-    | 'citation'
->;
-type SubmittedLocation = Readonly<{
-    kind: 'metric' | 'revision';
-    originalParentId: number;
-    targetParentId: number;
-    recordId: number | null;
-}>;
-const submittedLocation = shallowRef<SubmittedLocation | null>(null);
-const recoveryLinks = computed(() =>
-    buildRecoveryLinks(submittedLocation.value),
-);
-function buildRecoveryLinks(submitted: SubmittedLocation | null) {
-    if (!submitted) {
-        return [];
-    }
-    if (submitted.kind === 'metric') {
-        if (submitted.recordId === null) {
-            return [
-                {
-                    url: showBook.url(submitted.targetParentId),
-                    label: 'Адкрыць кнігу, у якую адпраўлены акт',
-                },
-            ];
-        }
-        const links = [
-            {
-                url: showMetric.url({
-                    book: submitted.originalParentId,
-                    record: submitted.recordId,
-                }),
-                label: 'Праверыць акт у папярэдняй кнізе',
-            },
-        ];
-        if (submitted.targetParentId !== submitted.originalParentId) {
-            links.push({
-                url: showMetric.url({
-                    book: submitted.targetParentId,
-                    record: submitted.recordId,
-                }),
-                label: 'Праверыць акт у выбранай кнізе',
-            });
-        }
-        return links;
-    }
-    if (submitted.recordId === null) {
-        return [
-            {
-                url: showMaterial.url(submitted.targetParentId),
-                label: 'Адкрыць рэвізскую казку, у якую адпраўлены двор',
-            },
-        ];
-    }
-    const links = [
-        {
-            url: showHousehold.url({
-                material: submitted.originalParentId,
-                record: submitted.recordId,
-            }),
-            label: 'Праверыць двор ў папярэдняй рэвізскай казцы',
-        },
-    ];
-    if (submitted.targetParentId !== submitted.originalParentId) {
-        links.push({
-            url: showHousehold.url({
-                material: submitted.targetParentId,
-                record: submitted.recordId,
-            }),
-            label: 'Праверыць двор ў выбранай рэвізскай казцы',
-        });
-    }
-    return links;
-}
-const form = useForm({
-    metric_book_id: props.record?.metric_book_id ?? props.book?.id ?? '',
-    revision_material_id:
-        props.record?.revision_material_id ?? props.material?.id ?? '',
-    record_kind:
-        props.record?.record_kind ??
-        (revisionMode.value ? ('RevisionHousehold' as RecordKind) : ''),
-    household_number: props.record?.household_number ?? '',
-    texts: {
-        transcription: props.record?.texts.transcription ?? '',
-        translation: props.record?.texts.translation ?? '',
-    },
-    dates: (props.record?.dates ?? []).map((date) => ({
-        ...date,
-    })) as PartialDate[],
-    citation: props.record?.citation ?? '',
-    note: props.record?.note ?? '',
-    confirm_duplicate: false,
+const {
+    form,
+    submit: save,
+    uncertain,
+    recoveryLinks,
+    currentRecordUrl,
+} = useArchiveRecordSave(props, {
+    saved: () => emit('saved'),
+    readyForNext: () =>
+        formElement.value
+            ?.querySelector<HTMLTextAreaElement>('#text-transcription')
+            ?.focus(),
 });
+
 const errors = computed(() => form.errors as Record<string, string>);
 function defaultDateEvent(kind: string): string {
     if (kind === 'BirthBaptism') return 'Birth';
@@ -173,25 +71,6 @@ watch(
     },
     { immediate: true },
 );
-const currentRecordUrl = computed(() => {
-    if (!props.record) return null;
-    if (revisionMode.value && props.material) {
-        return showHousehold.url({
-            material: props.material.id,
-            record: props.record.id,
-        });
-    }
-    if (props.book) {
-        return showMetric.url({ book: props.book.id, record: props.record.id });
-    }
-    return null;
-});
-watch(
-    () => [form.texts.transcription, form.texts.translation],
-    () => {
-        form.confirm_duplicate = false;
-    },
-);
 watch(
     () => form.processing,
     (value) => emit('processing', value),
@@ -203,99 +82,8 @@ function materialLabel(item: RevisionMaterial) {
     const parish = item.settlement?.parish?.name_be ?? 'Парафія не пазначаная';
     return `${parish} — ${settlement} — ${year}`;
 }
-function submissionTarget() {
-    if (revisionMode.value && props.material) {
-        return {
-            location: {
-                kind: 'revision' as const,
-                originalParentId: props.material.id,
-                targetParentId: Number(form.revision_material_id),
-                recordId: props.record?.id ?? null,
-            },
-            endpoint: props.record
-                ? updateHousehold({
-                      material: props.material.id,
-                      record: props.record.id,
-                  })
-                : storeHousehold(Number(form.revision_material_id)),
-        };
-    }
-    if (!props.book) return null;
-    return {
-        location: {
-            kind: 'metric' as const,
-            originalParentId: props.book.id,
-            targetParentId: Number(form.metric_book_id),
-            recordId: props.record?.id ?? null,
-        },
-        endpoint: props.record
-            ? updateMetric({ book: props.book.id, record: props.record.id })
-            : storeMetric(Number(form.metric_book_id)),
-    };
-}
-function submit(event: Event) {
-    if (uncertain.value || form.processing) {
-        return;
-    }
-    const continueAfterSave =
-        !props.record &&
-        (event as SubmitEvent).submitter?.getAttribute('value') === 'continue';
-    form.transform(({ dates, household_number, ...data }) =>
-        revisionMode.value
-            ? {
-                  ...data,
-                  household_number,
-                  save_and_continue: continueAfterSave,
-              }
-            : {
-                  ...data,
-                  dates,
-                  save_and_continue: continueAfterSave,
-              },
-    );
-    const target = submissionTarget();
-    if (!target) return;
-    submittedLocation.value = Object.freeze(target.location);
-    form.submit(target.endpoint, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: async (page) => {
-            if (!continueAfterSave) {
-                emit('saved');
-                return;
-            }
-            const nextRecord = page.flash.nextArchiveRecord as
-                | NextRecord
-                | undefined;
-            if (!nextRecord) {
-                form.setError(
-                    'citation',
-                    'Не атрыманы звесткі для наступнага запісу. Праверце захаваны стан.',
-                );
-                return;
-            }
-            form.metric_book_id = nextRecord.metric_book_id ?? '';
-            form.revision_material_id = nextRecord.revision_material_id ?? '';
-            form.record_kind = nextRecord.record_kind;
-            await nextTick();
-            form.dates = nextRecord.dates.map((date) => ({ ...date }));
-            form.citation = nextRecord.citation ?? '';
-            form.household_number = '';
-            form.texts = { transcription: '', translation: '' };
-            form.note = '';
-            form.confirm_duplicate = false;
-            form.clearErrors();
-            form.defaults();
-            await nextTick();
-            formElement.value
-                ?.querySelector<HTMLTextAreaElement>('#text-transcription')
-                ?.focus();
-        },
-        onNetworkError: () => {
-            uncertain.value = true;
-            return false;
-        },
-    });
+function submit(event: SubmitEvent) {
+    save(event.submitter?.getAttribute('value') === 'continue');
 }
 const variants = {
     transcription: 'Транскрыпцыя',

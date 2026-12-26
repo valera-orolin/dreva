@@ -33,6 +33,7 @@ const props = defineProps<{
     materials?: RevisionMaterial[];
 }>();
 const revisionMode = computed(() => Boolean(props.material));
+const sourceParentId = computed(() => props.material?.id ?? props.book?.id);
 const householdSubtitle = computed(() => {
     const material = props.material;
     if (!material) return undefined;
@@ -147,11 +148,11 @@ function remove() {
                 @open="loadChoices"
                 v-slot="{ setProcessing, closeAfterSave }"
                 ><RecordForm
-                    v-if="choices"
+                    v-if="choices && sourceParentId !== undefined"
                     :key="record.id"
                     :record="record"
-                    :book="book"
-                    :material="material"
+                    :source="revisionMode ? 'revision' : 'metric'"
+                    :parent-id="sourceParentId"
                     :books="bookChoices"
                     :materials="materialChoices"
                     @processing="setProcessing"
