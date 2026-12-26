@@ -66,15 +66,20 @@ test('database prevents duplicates even when request validation is bypassed', fu
     expect(fn () => DB::transaction(fn () => Surname::factory()->create(['name_'.$language => "\u{2003}КАВАЛЬСКІ\u{2003}"])))->toThrow(QueryException::class);
 })->with(['be', 'ru', 'pl']);
 
-test('recognized concurrent unique failure becomes a form error after rollback', function () {
-    Surname::factory()->create(['name_be' => 'Кавальскі']);
+test('a duplicate spelling still reports the correct language after the unique index is renamed', function (string $language) {
+    $field = 'name_'.$language;
+    Surname::factory()->create([$field => 'Кавальскі']);
     $parish = Parish::factory()->create();
+    DB::statement('ALTER INDEX surnames_normalized_'.$language.'_unique RENAME TO renamed_surname_spelling_index');
 
-    expect(fn () => app(SaveSurname::class)->handle(['name_be' => 'КАВАЛЬСКІ', 'alternative_names' => []], parishId: $parish->id))->toThrow(ValidationException::class);
+    expect(fn () => app(SaveSurname::class)->handle([$field => 'КАВАЛЬСКІ', 'alternative_names' => []], parishId: $parish->id))
+        ->toThrow(function (ValidationException $exception) use ($field): void {
+            expect($exception->errors())->toHaveKeys([$field])->toHaveCount(1);
+        });
 
     $this->assertDatabaseCount('surnames', 1);
     $this->assertDatabaseCount('parish_surname', 0);
-});
+})->with(['be', 'ru', 'pl']);
 
 test('parish creation attaches once and shared editing preserves every membership', function () {
     $parish = Parish::factory()->create();

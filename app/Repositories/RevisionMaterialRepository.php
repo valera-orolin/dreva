@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\ArchiveRecord;
 use App\Models\RevisionMaterial;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class RevisionMaterialRepository
@@ -73,12 +74,23 @@ class RevisionMaterialRepository
     /** @param array<string, mixed> $data */
     public function create(array $data): RevisionMaterial
     {
-        return RevisionMaterial::query()->create($data);
+        $material = new RevisionMaterial($data);
+        $this->save($material);
+
+        return $material;
     }
 
     public function save(RevisionMaterial $material): void
     {
-        $material->save();
+        try {
+            $material->save();
+        } catch (QueryException $exception) {
+            if (! in_array(PostgresConstraint::uniqueKey($exception), ['settlement_id, year', 'settlement_id'], true)) {
+                throw $exception;
+            }
+
+            throw new DuplicateArchiveYear($exception);
+        }
     }
 
     public function hasRecords(RevisionMaterial $material): bool
@@ -88,6 +100,14 @@ class RevisionMaterialRepository
 
     public function delete(int $id): void
     {
-        RevisionMaterial::query()->whereKey($id)->delete();
+        try {
+            RevisionMaterial::query()->whereKey($id)->delete();
+        } catch (QueryException $exception) {
+            if (! PostgresConstraint::isReferenceViolation($exception)) {
+                throw $exception;
+            }
+
+            throw new ArchiveSourceInUse($exception);
+        }
     }
 }

@@ -1,11 +1,15 @@
 <?php
 
+use App\Actions\ManageMetricBook;
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use App\Models\Parish;
 use App\Models\User;
+use App\Repositories\ArchiveSourceInUse;
+use App\Repositories\MetricBookRepository;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Process\Process;
 
@@ -37,6 +41,30 @@ test('database uniqueness rejects a competing write after application validation
     expect(fn () => DB::transaction(fn () => MetricBook::factory()->create(['parish_id' => $book->parish_id, 'year' => $book->year])))
         ->toThrow(UniqueConstraintViolationException::class);
     $this->assertDatabaseCount('metric_books', 1);
+});
+
+test('a database year conflict identifies the existing metric book', function () {
+    $book = MetricBook::factory()->create();
+    $data = ['parish_id' => $book->parish_id, 'year' => $book->year];
+
+    expect(fn () => app(ManageMetricBook::class)->create($data))
+        ->toThrow(function (ValidationException $exception) use ($book): void {
+            expect($exception->errors())->toBe([
+                'year' => ['Кніга гэтай парафіі за гэты год ужо існуе.'],
+                'existing_book' => [route('archive.books.show', $book)],
+            ]);
+        });
+
+    $this->assertDatabaseCount('metric_books', 1);
+});
+
+test('the metric book repository reports a reference conflict on delete', function () {
+    $record = ArchiveRecord::factory()->create();
+
+    expect(fn () => DB::transaction(fn () => app(MetricBookRepository::class)->delete($record->metric_book_id)))
+        ->toThrow(ArchiveSourceInUse::class);
+
+    $this->assertDatabaseHas('metric_books', ['id' => $record->metric_book_id]);
 });
 
 test('book grouping changes require impact confirmation and accept repeated current state edits', function () {

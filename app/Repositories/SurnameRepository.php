@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Parish;
 use App\Models\Surname;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class SurnameRepository
@@ -69,7 +70,22 @@ class SurnameRepository
 
     public function save(Surname $surname): void
     {
-        $surname->save();
+        try {
+            $surname->save();
+        } catch (QueryException $exception) {
+            $language = match (PostgresConstraint::uniqueKey($exception)) {
+                'normalized_be' => 'be',
+                'normalized_ru' => 'ru',
+                'normalized_pl' => 'pl',
+                default => null,
+            };
+
+            if ($language === null) {
+                throw $exception;
+            }
+
+            throw new DuplicateSurnameSpelling($language, $exception);
+        }
     }
 
     public function attach(Surname $surname, int $parishId): void

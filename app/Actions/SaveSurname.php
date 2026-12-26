@@ -4,8 +4,8 @@ namespace App\Actions;
 
 use App\Models\Surname;
 use App\Repositories\DatabaseTransaction;
+use App\Repositories\DuplicateSurnameSpelling;
 use App\Repositories\SurnameRepository;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
@@ -38,13 +38,8 @@ class SaveSurname
 
                 return $surname;
             });
-        } catch (QueryException $exception) {
-            foreach (['be', 'ru', 'pl'] as $language) {
-                if ($exception->getCode() === '23505' && str_contains($exception->getMessage(), 'surnames_normalized_'.$language.'_unique')) {
-                    throw ValidationException::withMessages(['name_'.$language => 'Такое асноўнае напісанне ўжо ёсць у слоўніку. Выберыце існае прозвішча.']);
-                }
-            }
-            throw $exception;
+        } catch (DuplicateSurnameSpelling $exception) {
+            throw ValidationException::withMessages(['name_'.$exception->language => 'Такое асноўнае напісанне ўжо ёсць у слоўніку. Выберыце існае прозвішча.']);
         }
     }
 }

@@ -5,12 +5,13 @@ namespace App\Actions;
 use App\Models\ArchiveRecord;
 use App\Models\RevisionMaterial;
 use App\Models\Settlement;
+use App\Repositories\ArchiveSourceInUse;
 use App\Repositories\DatabaseTransaction;
+use App\Repositories\DuplicateArchiveYear;
 use App\Repositories\RevisionMaterialRepository;
 use App\Repositories\SettlementRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -93,10 +94,7 @@ class ManageRevisionMaterial
         }
         try {
             $this->materials->delete($materialId);
-        } catch (QueryException $exception) {
-            if ($exception->getCode() !== '23503') {
-                throw $exception;
-            }
+        } catch (ArchiveSourceInUse) {
             throw ValidationException::withMessages(['general' => 'У казцы ўжо ёсць двары. Выдаленне адхілена.']);
         }
 
@@ -105,7 +103,7 @@ class ManageRevisionMaterial
 
     private function handleFailure(Throwable $exception, bool $hasYear): never
     {
-        if ($exception instanceof QueryException && $exception->getCode() === '23505') {
+        if ($exception instanceof DuplicateArchiveYear) {
             throw ValidationException::withMessages(['year' => $hasYear
                 ? 'Рэвізская казка гэтага населенага пункта за гэты год ужо існуе.'
                 : 'Рэвізская казка гэтага населенага пункта без пазначанага года ўжо існуе.']);

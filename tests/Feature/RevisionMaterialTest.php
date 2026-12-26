@@ -5,6 +5,8 @@ use App\Models\Parish;
 use App\Models\RevisionMaterial;
 use App\Models\Settlement;
 use App\Models\User;
+use App\Repositories\ArchiveSourceInUse;
+use App\Repositories\RevisionMaterialRepository;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -123,6 +125,16 @@ test('the database rejects competing materials for one settlement and known or u
 
     $this->assertDatabaseCount('revision_materials', 1);
 })->with([1816, null]);
+
+test('the revision material repository reports a reference conflict on delete', function () {
+    $material = RevisionMaterial::factory()->create();
+    ArchiveRecord::factory()->create(['metric_book_id' => null, 'revision_material_id' => $material->id, 'record_kind' => 'RevisionHousehold']);
+
+    expect(fn () => DB::transaction(fn () => app(RevisionMaterialRepository::class)->delete($material->id)))
+        ->toThrow(ArchiveSourceInUse::class);
+
+    $this->assertModelExists($material);
+});
 
 test('a year conflict appearing after validation returns a visible error without changing the material', function (bool $editing, ?int $year) {
     $settlement = Settlement::factory()->create();

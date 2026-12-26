@@ -20,7 +20,7 @@
 
 [AppServiceProvider.php](../../app/Providers/AppServiceProvider.php#L52-L57) · [План слаёў](plan-dashboard-routes-repositories.md#L33)
 
-### 3. Перанесці класіфікацыю памылак PostgreSQL у слой даных
+### 3. Перанесці класіфікацыю памылак PostgreSQL у слой даных (выканана)
 
 `SaveSurname` распазнае канфлікт па SQLSTATE і дакладным імені індэкса ў тэксце выключэння. `ManageMetricBook` і `ManageRevisionMaterial` таксама інтэрпрэтуюць SQLSTATE. Перайменаванне індэкса прозвішча можа пакінуць канфлікт пры адначасовым запісе неабробленым.
 

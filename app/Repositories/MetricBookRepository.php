@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class MetricBookRepository
@@ -72,12 +73,23 @@ class MetricBookRepository
     /** @param array<string, mixed> $data */
     public function create(array $data): MetricBook
     {
-        return MetricBook::query()->create($data);
+        $book = new MetricBook($data);
+        $this->save($book);
+
+        return $book;
     }
 
     public function save(MetricBook $book): void
     {
-        $book->save();
+        try {
+            $book->save();
+        } catch (QueryException $exception) {
+            if (PostgresConstraint::uniqueKey($exception) !== 'parish_id, year') {
+                throw $exception;
+            }
+
+            throw new DuplicateArchiveYear($exception);
+        }
     }
 
     public function hasRecords(MetricBook $book): bool
@@ -87,6 +99,14 @@ class MetricBookRepository
 
     public function delete(int $id): void
     {
-        MetricBook::query()->whereKey($id)->delete();
+        try {
+            MetricBook::query()->whereKey($id)->delete();
+        } catch (QueryException $exception) {
+            if (! PostgresConstraint::isReferenceViolation($exception)) {
+                throw $exception;
+            }
+
+            throw new ArchiveSourceInUse($exception);
+        }
     }
 }
