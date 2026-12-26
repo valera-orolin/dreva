@@ -36,7 +36,7 @@ const deletionDisabledReason = computed(() =>
         ? 'Выдаленне немагчыма: у кнізе ёсць запісы.'
         : undefined,
 );
-function remove() {
+function deleteBook() {
     if (
         deletionDisabledReason.value ||
         deletion.processing ||
@@ -175,7 +175,7 @@ function loadChoices(key: 'books' | 'parishes') {
                 :disabled-reason="deletionDisabledReason"
                 :uncertain="deletionUncertain"
                 :errors="deletion.errors"
-                @confirm="remove"
+                @confirm="deleteBook"
                 >Выдаліць метрычную кнігу</ConfirmDeletion
             >
         </Heading>

@@ -9,16 +9,16 @@ use App\Repositories\DatabaseTransaction;
 class DeleteArchiveRecord
 {
     public function __construct(
-        private ArchiveRecordRepository $records,
+        private ArchiveRecordRepository $archiveRecordRepository,
         private DatabaseTransaction $transaction,
     ) {}
 
     public function handle(int $recordId, ?int $bookId = null, ?int $materialId = null): void
     {
         $this->transaction->run(function () use ($recordId, $bookId, $materialId): void {
-            $record = $this->records->find($recordId, lock: true);
-            ReadArchiveRecord::ensureSource($record, $bookId, $materialId);
-            $this->records->delete($record, $record->record_kind === RecordKind::RevisionHousehold->value);
+            $record = $this->archiveRecordRepository->find($recordId, lock: true);
+            ReadArchiveRecord::ensureRecordBelongsToSource($record, $bookId, $materialId);
+            $this->archiveRecordRepository->delete($record, $record->record_kind === RecordKind::RevisionHousehold->value);
         });
     }
 }

@@ -12,31 +12,31 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class ReadParish
 {
-    public function __construct(private ParishRepository $parishes, private MetricBookRepository $books) {}
+    public function __construct(private ParishRepository $parishRepository, private MetricBookRepository $metricBookRepository) {}
 
-    public function show(int $parishId): Parish
+    public function loadParish(int $parishId): Parish
     {
-        return $this->parishes->find($parishId);
+        return $this->parishRepository->find($parishId);
     }
 
     /** @return LengthAwarePaginator<int, Parish> */
-    public function search(string $search): LengthAwarePaginator
+    public function searchParishes(string $search): LengthAwarePaginator
     {
-        return $this->parishes->search($search);
+        return $this->parishRepository->paginateParishes($search);
     }
 
     /** @return Collection<int, Parish> */
-    public function options(): Collection
+    public function listParishOptions(): Collection
     {
-        return $this->parishes->options();
+        return $this->parishRepository->options();
     }
 
     /** @return array{books: LengthAwarePaginator<int, MetricBook>, acts: LengthAwarePaginator<int, ArchiveRecord>|null} */
-    public function books(int $parishId, string $search, string $actSearch): array
+    public function searchBooksWithOptionalActResults(int $parishId, string $search, string $actSearch): array
     {
         return [
-            'books' => $this->books->inParish($parishId, $search),
-            'acts' => $actSearch === '' ? null : $this->books->searchParishRecords($parishId, $actSearch),
+            'books' => $this->metricBookRepository->paginateParishBooks($parishId, $search),
+            'acts' => $actSearch === '' ? null : $this->metricBookRepository->paginateParishActs($parishId, $actSearch),
         ];
     }
 }

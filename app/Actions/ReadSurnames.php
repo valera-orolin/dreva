@@ -12,49 +12,49 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class ReadSurnames
 {
-    public function __construct(private SurnameRepository $surnames, private ParishRepository $parishes) {}
+    public function __construct(private SurnameRepository $surnameRepository, private ParishRepository $parishRepository) {}
 
     /** @return LengthAwarePaginator<int, Surname> */
-    public function search(string $search): LengthAwarePaginator
+    public function searchDictionary(string $search): LengthAwarePaginator
     {
-        return $this->surnames->search($search);
+        return $this->surnameRepository->paginateDictionarySurnames($search);
     }
 
     /** @return array{surnames: LengthAwarePaginator<int, Surname&object{pivot: Pivot}>, dictionary: LengthAwarePaginator<int, Surname>|null} */
-    public function inParish(Parish $parish, string $search, string $dictionarySearch): array
+    public function searchParishSurnamesWithOptionalDictionaryResults(Parish $parish, string $search, string $dictionarySearch): array
     {
         return [
-            'surnames' => $this->surnames->inParish($parish, $search),
-            'dictionary' => $dictionarySearch === '' ? null : $this->surnames->outsideParish($parish->id, $dictionarySearch),
+            'surnames' => $this->surnameRepository->paginateParishSurnames($parish, $search),
+            'dictionary' => $dictionarySearch === '' ? null : $this->surnameRepository->paginateDictionarySurnamesOutsideParish($parish->id, $dictionarySearch),
         ];
     }
 
-    public function show(int $surnameId): Surname
+    public function loadSurnameDetails(int $surnameId): Surname
     {
-        return $this->surnames->details($surnameId);
+        return $this->surnameRepository->findWithParishes($surnameId);
     }
 
     /** @return array{parish: Parish, surname: Surname} */
-    public function showInParish(int $parishId, int $surnameId): array
+    public function loadParishSurnameDetails(int $parishId, int $surnameId): array
     {
-        $parish = $this->parishes->find($parishId);
+        $parish = $this->parishRepository->find($parishId);
 
-        return ['parish' => $parish, 'surname' => $this->surnames->details($surnameId, $parish)];
+        return ['parish' => $parish, 'surname' => $this->surnameRepository->findWithParishes($surnameId, $parish)];
     }
 
     /** @return Collection<int, Parish> */
-    public function parishes(): Collection
+    public function listParishOptions(): Collection
     {
-        return $this->parishes->options();
+        return $this->parishRepository->options();
     }
 
     /**
      * @param  list<string>  $languages
      * @return iterable<string>
      */
-    public function export(Parish $parish, array $languages): iterable
+    public function exportParishSpellings(Parish $parish, array $languages): iterable
     {
-        foreach ($this->surnames->export($parish) as $surname) {
+        foreach ($this->surnameRepository->iterateParishSurnames($parish) as $surname) {
             $spellings = [];
             foreach ($languages as $language) {
                 $spelling = $surname->{'name_'.$language};

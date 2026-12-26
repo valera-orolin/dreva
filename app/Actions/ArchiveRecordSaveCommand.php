@@ -26,15 +26,15 @@ final readonly class ArchiveRecordSaveCommand
     public static function fromValidated(array $data): self
     {
         $kind = RecordKind::from($data['record_kind']);
-        $household = $kind === RecordKind::RevisionHousehold;
+        $isHousehold = $kind === RecordKind::RevisionHousehold;
         /** @var positive-int $sourceId */
-        $sourceId = (int) $data[$household ? 'revision_material_id' : 'metric_book_id'];
+        $sourceId = (int) $data[$isHousehold ? 'revision_material_id' : 'metric_book_id'];
 
         /** @var array{transcription?: string, translation?: string} $texts */
-        $texts = array_filter($data['texts'], self::nonblank(...));
+        $texts = array_filter($data['texts'], self::isNonBlank(...));
 
         $dates = null;
-        if (! $household && array_key_exists('dates', $data)) {
+        if (! $isHousehold && array_key_exists('dates', $data)) {
             $dates = [];
             foreach ($data['dates'] as $date) {
                 if (isset($date['year']) || isset($date['month']) || isset($date['day'])) {
@@ -48,9 +48,9 @@ final readonly class ArchiveRecordSaveCommand
             }
         }
 
-        $metadata = Arr::only($data, ['note', 'citation', ...($household ? ['household_number'] : [])]);
+        $metadata = Arr::only($data, ['note', 'citation', ...($isHousehold ? ['household_number'] : [])]);
         foreach (['citation', 'household_number'] as $field) {
-            if (array_key_exists($field, $metadata) && ! self::nonblank($metadata[$field])) {
+            if (array_key_exists($field, $metadata) && ! self::isNonBlank($metadata[$field])) {
                 $metadata[$field] = null;
             }
         }
@@ -58,7 +58,7 @@ final readonly class ArchiveRecordSaveCommand
         return new self($kind, $sourceId, $texts, $dates, $metadata, (bool) ($data['confirm_duplicate'] ?? false));
     }
 
-    private static function nonblank(?string $value): bool
+    private static function isNonBlank(?string $value): bool
     {
         return $value !== null && preg_match('/\S/u', $value) === 1;
     }

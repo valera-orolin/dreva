@@ -18,41 +18,41 @@ const props = defineProps<{
     parishes?: Parish[];
 }>();
 const deletion = useForm({ confirmed: true });
-const uncertain = ref(false);
-const failed = ref(false);
-const loading = ref(false);
-const loadError = ref(false);
-function loadParishes() {
+const deletionOutcomeUncertain = ref(false);
+const deletionFailed = ref(false);
+const loadingParishOptions = ref(false);
+const parishOptionsLoadFailed = ref(false);
+function loadParishOptions() {
     if (props.parish) return;
-    loading.value = true;
-    loadError.value = false;
+    loadingParishOptions.value = true;
+    parishOptionsLoadFailed.value = false;
     router.reload({
         only: ['parishes'],
         onSuccess: () => {
-            loading.value = false;
+            loadingParishOptions.value = false;
         },
         onNetworkError: () => {
-            loadError.value = true;
+            parishOptionsLoadFailed.value = true;
             return false;
         },
         onHttpException: () => {
-            loadError.value = true;
+            parishOptionsLoadFailed.value = true;
             return false;
         },
     });
 }
-function remove() {
+function deleteOrDetachSurname() {
     deletion.submit(
         props.parish
             ? detach([props.parish.id, props.surname.id])
             : destroy(props.surname.id),
         {
             onNetworkError: () => {
-                uncertain.value = true;
+                deletionOutcomeUncertain.value = true;
                 return false;
             },
             onHttpException: () => {
-                failed.value = true;
+                deletionFailed.value = true;
                 return false;
             },
         },
@@ -81,9 +81,9 @@ function remove() {
             <EditPanel
                 title="Рэдагаваць прозвішча"
                 variant="outline"
-                :loading="loading"
-                :load-error="loadError"
-                @open="loadParishes"
+                :loading="loadingParishOptions"
+                :load-error="parishOptionsLoadFailed"
+                @open="loadParishOptions"
                 v-slot="{ setProcessing, closeAfterSave }"
                 ><SurnameForm
                     :surname="surname"
@@ -105,15 +105,17 @@ function remove() {
                 "
                 :processing="deletion.processing"
                 :errors="deletion.errors"
-                :uncertain="uncertain"
-                @confirm="remove"
+                :uncertain="deletionOutcomeUncertain"
+                @confirm="deleteOrDetachSurname"
                 >{{
                     parish ? 'Адлучыць ад парафіі' : 'Выдаліць назаўсёды'
                 }}</ConfirmDeletion
             >
         </Heading>
-        <p v-if="failed" role="alert">Не ўдалося выдаліць. Паўтарыце спробу.</p>
-        <div v-if="uncertain" role="alert" class="grid gap-3">
+        <p v-if="deletionFailed" role="alert">
+            Не ўдалося выдаліць. Паўтарыце спробу.
+        </p>
+        <div v-if="deletionOutcomeUncertain" role="alert" class="grid gap-3">
             <a
                 :href="
                     parish ? parishIndex.url(parish.id) : show.url(surname.id)
@@ -121,7 +123,7 @@ function remove() {
                 target="_blank"
                 rel="noopener"
                 >Перачытаць захаваны стан у новай укладцы</a
-            ><Button variant="outline" @click="uncertain = false"
+            ><Button variant="outline" @click="deletionOutcomeUncertain = false"
                 >Захаваны стан перачытаны</Button
             >
         </div>

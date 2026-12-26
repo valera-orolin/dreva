@@ -12,7 +12,7 @@ class ResetUserPassword implements ResetsUserPasswords
 {
     use PasswordValidationRules;
 
-    public function __construct(private UpdateUserPassword $password) {}
+    public function __construct(private UpdateUserPassword $updateUserPassword) {}
 
     /**
      * Validate and reset the user's forgotten password.
@@ -25,6 +25,6 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => $this->passwordRules(),
         ])->validate();
 
-        $this->password->handle($user, $input['password']);
+        $this->updateUserPassword->handle($user, $input['password']);
     }
 }

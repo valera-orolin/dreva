@@ -20,57 +20,57 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ParishSurnameController extends Controller
 {
-    public function index(Request $request, int $parish, ReadParish $parishes, ReadSurnames $surnames): Response
+    public function index(Request $request, int $parishId, ReadParish $readParish, ReadSurnames $readSurnames): Response
     {
-        $parishDetails = $parishes->show($parish);
+        $parish = $readParish->loadParish($parishId);
         $data = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'dictionary_q' => ['nullable', 'string', 'max:200']]);
         $search = $data['q'] ?? '';
         $dictionarySearch = trim($data['dictionary_q'] ?? '');
 
         return Inertia::render('archive/ParishSurnames', [
-            'parish' => $parishDetails,
-            ...$surnames->inParish($parishDetails, $search, $dictionarySearch),
+            'parish' => $parish,
+            ...$readSurnames->searchParishSurnamesWithOptionalDictionaryResults($parish, $search, $dictionarySearch),
             'search' => $search,
             'dictionarySearch' => $dictionarySearch,
         ]);
     }
 
-    public function show(int $parish, int $surname, ReadSurnames $surnames): Response
+    public function show(int $parishId, int $surnameId, ReadSurnames $readSurnames): Response
     {
-        return Inertia::render('archive/Surname', $surnames->showInParish($parish, $surname));
+        return Inertia::render('archive/Surname', $readSurnames->loadParishSurnameDetails($parishId, $surnameId));
     }
 
-    public function store(SaveSurnameRequest $request, Parish $parish, SaveSurname $save): RedirectResponse
+    public function store(SaveSurnameRequest $request, Parish $parish, SaveSurname $saveSurname): RedirectResponse
     {
-        $save->handle($request->validated(), parishId: $parish->id);
+        $saveSurname->handle($request->validated(), parishId: $parish->id);
 
         return to_route('archive.parish-surnames.index', $parish);
     }
 
-    public function update(SaveSurnameRequest $request, Parish $parish, Surname $surname, SaveSurname $save): RedirectResponse
+    public function update(SaveSurnameRequest $request, Parish $parish, Surname $surname, SaveSurname $saveSurname): RedirectResponse
     {
-        $save->handle($request->validated(), $surname->id, $parish->id);
+        $saveSurname->handle($request->validated(), $surname->id, $parish->id);
 
         return to_route('archive.parish-surnames.show', [$parish, $surname]);
     }
 
-    public function attach(AttachSurnameRequest $request, Parish $parish, ManageSurnameMembership $memberships): RedirectResponse
+    public function attach(AttachSurnameRequest $request, Parish $parish, ManageSurnameMembership $manageSurnameMembership): RedirectResponse
     {
-        $memberships->attach($parish->id, $request->integer('surname_id'));
+        $manageSurnameMembership->attachSurnameToParish($parish->id, $request->integer('surname_id'));
 
         return to_route('archive.parish-surnames.index', $parish);
     }
 
-    public function destroy(DeleteSurnameRequest $request, Parish $parish, Surname $surname, ManageSurnameMembership $memberships): RedirectResponse
+    public function destroy(DeleteSurnameRequest $request, Parish $parish, Surname $surname, ManageSurnameMembership $manageSurnameMembership): RedirectResponse
     {
-        $memberships->detach($parish->id, $surname->id);
+        $manageSurnameMembership->detachSurnameFromParish($parish->id, $surname->id);
 
         return to_route('archive.parish-surnames.index', $parish);
     }
 
-    public function export(Request $request, int $parish, ReadParish $parishes, ReadSurnames $surnames): StreamedResponse
+    public function export(Request $request, int $parishId, ReadParish $readParish, ReadSurnames $readSurnames): StreamedResponse
     {
-        $parishDetails = $parishes->show($parish);
+        $parish = $readParish->loadParish($parishId);
         $data = $request->validate([
             'language' => ['required_without:languages', Rule::in(['be', 'ru', 'pl'])],
             'languages' => ['required_without:language', 'array', 'list', 'min:1', 'max:3'],
@@ -79,10 +79,10 @@ class ParishSurnameController extends Controller
         $languages = $data['languages'] ?? [$data['language']];
         $languageSuffix = implode('-', $languages);
 
-        return response()->streamDownload(function () use ($parishDetails, $languages, $surnames): void {
-            foreach ($surnames->export($parishDetails, $languages) as $line) {
+        return response()->streamDownload(function () use ($parish, $languages, $readSurnames): void {
+            foreach ($readSurnames->exportParishSpellings($parish, $languages) as $line) {
                 echo $line."\n";
             }
-        }, "parish-{$parish}-surnames-{$languageSuffix}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }, "parish-{$parishId}-surnames-{$languageSuffix}.txt", ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

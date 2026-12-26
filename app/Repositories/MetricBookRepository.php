@@ -20,7 +20,7 @@ class MetricBookRepository
         return MetricBook::query()->whereKey($id)->exists();
     }
 
-    public function forYear(int $parishId, int $year, ?int $exceptId = null): ?MetricBook
+    public function findByParishAndYear(int $parishId, int $year, ?int $exceptId = null): ?MetricBook
     {
         return MetricBook::query()->where('parish_id', $parishId)->where('year', $year)
             ->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))->first();
@@ -31,7 +31,7 @@ class MetricBookRepository
         return MetricBook::query()->with('parish')->findOrFail($id);
     }
 
-    public function details(int $id): MetricBook
+    public function findWithParishAndRecordCounts(int $id): MetricBook
     {
         return MetricBook::query()->with('parish')
             ->withCount(['records', 'records as total_records_count' => fn ($query) => $query->withTrashed()])
@@ -45,7 +45,7 @@ class MetricBookRepository
     }
 
     /** @return LengthAwarePaginator<int, MetricBook> */
-    public function inParish(int $parishId, string $search): LengthAwarePaginator
+    public function paginateParishBooks(int $parishId, string $search): LengthAwarePaginator
     {
         return MetricBook::query()->where('parish_id', $parishId)
             ->when($search !== '', fn ($query) => $query->whereRaw('CAST(year AS TEXT) LIKE ?', ['%'.$search.'%']))
@@ -53,7 +53,7 @@ class MetricBookRepository
     }
 
     /** @return LengthAwarePaginator<int, ArchiveRecord> */
-    public function records(int $bookId, ?string $kind, string $search): LengthAwarePaginator
+    public function paginateBookRecords(int $bookId, ?string $kind, string $search): LengthAwarePaginator
     {
         return ArchiveRecord::query()->where('metric_book_id', $bookId)
             ->when($kind !== null, fn ($query) => $query->where('record_kind', $kind))
@@ -62,7 +62,7 @@ class MetricBookRepository
     }
 
     /** @return LengthAwarePaginator<int, ArchiveRecord> */
-    public function searchParishRecords(int $parishId, string $search): LengthAwarePaginator
+    public function paginateParishActs(int $parishId, string $search): LengthAwarePaginator
     {
         return ArchiveRecord::query()
             ->whereHas('book', fn ($query) => $query->where('parish_id', $parishId))
@@ -92,7 +92,7 @@ class MetricBookRepository
         }
     }
 
-    public function hasRecords(MetricBook $book): bool
+    public function hasRecordsIncludingDeleted(MetricBook $book): bool
     {
         return $book->records()->withTrashed()->exists();
     }

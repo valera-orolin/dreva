@@ -18,24 +18,24 @@ use LogicException;
 class SaveArchiveRecord
 {
     public function __construct(
-        private ArchiveRecordRepository $records,
-        private MetricBookRepository $books,
-        private RevisionMaterialRepository $materials,
+        private ArchiveRecordRepository $archiveRecordRepository,
+        private MetricBookRepository $metricBookRepository,
+        private RevisionMaterialRepository $revisionMaterialRepository,
         private DatabaseTransaction $transaction,
-        private ArchiveRecordValidator $validator,
+        private ArchiveRecordValidator $archiveRecordValidator,
     ) {}
 
     /** @param ArchiveRecordSaveCommand|array<string, mixed> $command */
-    public function inBook(ArchiveRecordSaveCommand|array $command, int $bookId, ?int $recordId = null): ArchiveRecord
+    public function saveRecordInBook(ArchiveRecordSaveCommand|array $command, int $bookId, ?int $recordId = null): ArchiveRecord
     {
-        return $this->handle(is_array($command) ? $this->validator->command($command, household: false) : $command, $recordId, bookId: $bookId);
+        return $this->handle(is_array($command) ? $this->archiveRecordValidator->validateAndBuildSaveCommand($command, household: false) : $command, $recordId, bookId: $bookId);
     }
 
     /** @param ArchiveRecordSaveCommand|array<string, mixed> $command */
-    public function inMaterial(ArchiveRecordSaveCommand|array $command, int $materialId, ?int $recordId = null): ArchiveRecord
+    public function saveHouseholdInMaterial(ArchiveRecordSaveCommand|array $command, int $materialId, ?int $recordId = null): ArchiveRecord
     {
         if (is_array($command)) {
-            $command = $this->validator->command([...$command, 'record_kind' => RecordKind::RevisionHousehold->value], household: true, defaultMaterialId: $materialId);
+            $command = $this->archiveRecordValidator->validateAndBuildSaveCommand([...$command, 'record_kind' => RecordKind::RevisionHousehold->value], household: true, defaultMaterialId: $materialId);
         }
 
         return $this->handle($command, $recordId, materialId: $materialId);
@@ -45,82 +45,82 @@ class SaveArchiveRecord
     public function handle(ArchiveRecordSaveCommand|array $command, ?int $recordId = null, ?int $bookId = null, ?int $materialId = null): ArchiveRecord
     {
         if (is_array($command)) {
-            $command = $this->validator->command($command);
+            $command = $this->archiveRecordValidator->validateAndBuildSaveCommand($command);
         }
 
         return $this->transaction->run(function () use ($command, $recordId, $bookId, $materialId): ArchiveRecord {
-            $current = $recordId === null ? null : $this->records->find($recordId, lock: true);
-            if ($current !== null) {
-                ReadArchiveRecord::ensureSource($current, $bookId, $materialId);
+            $currentRecord = $recordId === null ? null : $this->archiveRecordRepository->find($recordId, lock: true);
+            if ($currentRecord !== null) {
+                ReadArchiveRecord::ensureRecordBelongsToSource($currentRecord, $bookId, $materialId);
             }
 
-            $this->validateSource($command, $current, $bookId, $materialId);
+            $this->validateSaveSource($command, $currentRecord, $bookId, $materialId);
 
-            return $this->persist($command, $current);
+            return $this->persistRecord($command, $currentRecord);
         });
     }
 
     /** Save an import row while the import transaction holds the lock on its book. */
-    public function inLockedBook(ArchiveRecordSaveCommand $command, MetricBook $book): ArchiveRecord
+    public function saveImportedRecordInLockedBook(ArchiveRecordSaveCommand $command, MetricBook $book): ArchiveRecord
     {
         if ($command->kind === RecordKind::RevisionHousehold || $command->sourceId !== $book->id) {
             throw new LogicException('An imported record must belong to the locked book.');
         }
 
-        return $this->persist($command);
+        return $this->persistRecord($command);
     }
 
-    private function validateSource(ArchiveRecordSaveCommand $command, ?ArchiveRecord $current, ?int $bookId, ?int $materialId): void
+    private function validateSaveSource(ArchiveRecordSaveCommand $command, ?ArchiveRecord $currentRecord, ?int $bookId, ?int $materialId): void
     {
-        $household = $command->kind === RecordKind::RevisionHousehold;
-        if ($household && ! $this->materials->exists($command->sourceId)) {
+        $isHousehold = $command->kind === RecordKind::RevisionHousehold;
+        if ($isHousehold && ! $this->revisionMaterialRepository->exists($command->sourceId)) {
             throw ValidationException::withMessages(['revision_material_id' => 'Выбраная рэвізская казка не існуе.']);
         }
-        if (! $household && ! $this->books->exists($command->sourceId)) {
+        if (! $isHousehold && ! $this->metricBookRepository->exists($command->sourceId)) {
             throw ValidationException::withMessages(['metric_book_id' => 'Выбраная кніга не існуе.']);
         }
-        if ($current === null && $bookId !== null && ($household || $command->sourceId !== $bookId)) {
+        if ($currentRecord === null && $bookId !== null && ($isHousehold || $command->sourceId !== $bookId)) {
             throw (new ModelNotFoundException)->setModel(MetricBook::class, [$bookId]);
         }
-        if ($current === null && $materialId !== null && (! $household || $command->sourceId !== $materialId)) {
+        if ($currentRecord === null && $materialId !== null && (! $isHousehold || $command->sourceId !== $materialId)) {
             throw (new ModelNotFoundException)->setModel(RevisionMaterial::class, [$materialId]);
         }
-        if ($current !== null && ($current->revision_material_id !== null) !== $household) {
+        if ($currentRecord !== null && ($currentRecord->revision_material_id !== null) !== $isHousehold) {
             throw ValidationException::withMessages(['record_kind' => 'Запіс не можа змяніць тып крыніцы.']);
         }
     }
 
-    private function persist(ArchiveRecordSaveCommand $command, ?ArchiveRecord $current = null): ArchiveRecord
+    private function persistRecord(ArchiveRecordSaveCommand $command, ?ArchiveRecord $currentRecord = null): ArchiveRecord
     {
         if (! $command->confirmDuplicate) {
-            $this->ensureNoDuplicate($command->texts, $current?->id);
+            $this->rejectDuplicateRecordText($command->texts, $currentRecord?->id);
         }
 
-        $creating = $current === null;
-        $current ??= new ArchiveRecord;
-        $household = $command->kind === RecordKind::RevisionHousehold;
+        $isCreating = $currentRecord === null;
+        $currentRecord ??= new ArchiveRecord;
+        $isHousehold = $command->kind === RecordKind::RevisionHousehold;
         /** @var positive-int $sourceId */
         $sourceId = $command->sourceId;
-        $current->record_kind = $command->kind->value;
-        $current->metric_book_id = $household ? null : $sourceId;
-        $current->revision_material_id = $household ? $sourceId : null;
-        $current->texts = $command->texts;
-        $current->fill($command->metadata);
-        if ($household || $creating || $command->dates !== null) {
-            $current->dates = $command->dates ?? [];
+        $currentRecord->record_kind = $command->kind->value;
+        $currentRecord->metric_book_id = $isHousehold ? null : $sourceId;
+        $currentRecord->revision_material_id = $isHousehold ? $sourceId : null;
+        $currentRecord->texts = $command->texts;
+        $currentRecord->fill($command->metadata);
+        if ($isHousehold || $isCreating || $command->dates !== null) {
+            $currentRecord->dates = $command->dates ?? [];
         }
-        if (! $household) {
-            $current->household_number = null;
+        if (! $isHousehold) {
+            $currentRecord->household_number = null;
         }
-        $this->records->save($current);
+        $this->archiveRecordRepository->save($currentRecord);
 
-        return $current;
+        return $currentRecord;
     }
 
     /** @param array{transcription?: string, translation?: string} $texts */
-    private function ensureNoDuplicate(array $texts, ?int $recordId): void
+    private function rejectDuplicateRecordText(array $texts, ?int $recordId): void
     {
-        $duplicate = $this->records->firstDuplicate($texts, $recordId);
+        $duplicate = $this->archiveRecordRepository->findFirstRecordWithMatchingText($texts, $recordId);
         if ($duplicate !== null) {
             $sourceId = $duplicate->metric_book_id ?? $duplicate->revision_material_id
                 ?? throw new LogicException('A saved archive record must have a source.');

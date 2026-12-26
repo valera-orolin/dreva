@@ -14,8 +14,8 @@ class AttachSurnameRequest extends FormRequest
     }
 
     /** @return array<string, array<mixed>> */
-    public function rules(SurnameRepository $surnames): array
+    public function rules(SurnameRepository $surnameRepository): array
     {
-        return ['surname_id' => ['bail', 'required', 'integer', new RepositoryExists($surnames->exists(...))]];
+        return ['surname_id' => ['bail', 'required', 'integer', new RepositoryExists($surnameRepository->exists(...))]];
     }
 }

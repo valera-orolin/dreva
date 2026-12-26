@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class ArchiveRecordRepository
 {
-    public function __construct(private MetricBookRepository $books) {}
+    public function __construct(private MetricBookRepository $metricBookRepository) {}
 
     public function find(int $id, bool $lock = false): ArchiveRecord
     {
@@ -31,7 +31,7 @@ class ArchiveRecordRepository
     }
 
     /** @param array{transcription?: string, translation?: string} $texts */
-    public function firstDuplicate(array $texts, ?int $exceptId): ?ArchiveRecord
+    public function findFirstRecordWithMatchingText(array $texts, ?int $exceptId): ?ArchiveRecord
     {
         if ($texts === []) {
             return null;
@@ -52,7 +52,7 @@ class ArchiveRecordRepository
      * @param  array<int, string>  $texts
      * @return iterable<string>
      */
-    public function existingTexts(array $texts): iterable
+    public function iterateTextsFromMatchingRecords(array $texts): iterable
     {
         foreach (array_chunk($texts, 200) as $chunk) {
             $matches = ArchiveRecord::query()
@@ -66,17 +66,17 @@ class ArchiveRecordRepository
     }
 
     /** @param Closure(MetricBook): int $import */
-    public function importIntoBook(int $bookId, Closure $import): int
+    public function runWithBookImportLocks(int $bookId, Closure $import): int
     {
         return DB::transaction(function () use ($bookId, $import): int {
             DB::statement('LOCK TABLE archive_records IN SHARE ROW EXCLUSIVE MODE');
 
-            return $import($this->books->find($bookId, lock: true));
+            return $import($this->metricBookRepository->find($bookId, lock: true));
         });
     }
 
     /** @return array<string, mixed>|null */
-    public function input(int $id): ?array
+    public function findRecordInput(int $id): ?array
     {
         $row = DB::table('archive_records as r')
             ->leftJoin('metric_books as b', 'b.id', '=', 'r.metric_book_id')

@@ -26,8 +26,8 @@ const revisionMode = computed(() => props.source === 'revision');
 const formElement = ref<HTMLFormElement | null>(null);
 const {
     form,
-    submit: save,
-    uncertain,
+    submitRecordSave,
+    saveOutcomeUncertain,
     recoveryLinks,
     currentRecordUrl,
 } = useArchiveRecordSave(props, {
@@ -83,7 +83,7 @@ function materialLabel(item: RevisionMaterial) {
     return `${parish} — ${settlement} — ${year}`;
 }
 function submit(event: SubmitEvent) {
-    save(event.submitter?.getAttribute('value') === 'continue');
+    submitRecordSave(event.submitter?.getAttribute('value') === 'continue');
 }
 const variants = {
     transcription: 'Транскрыпцыя',
@@ -337,7 +337,7 @@ const variants = {
                 >. Увод гэтай формы захаваны.
             </p>
             <div
-                v-if="uncertain"
+                v-if="saveOutcomeUncertain"
                 role="alert"
                 class="grid gap-2 rounded-md border p-3"
             >
@@ -358,7 +358,7 @@ const variants = {
                     class="w-fit"
                     type="button"
                     variant="outline"
-                    @click="uncertain = false"
+                    @click="saveOutcomeUncertain = false"
                     >Захаваны стан перачытаны</Button
                 >
             </div>
@@ -372,11 +372,11 @@ const variants = {
                     type="submit"
                     value="continue"
                     variant="outline"
-                    :disabled="form.processing || uncertain"
+                    :disabled="form.processing || saveOutcomeUncertain"
                     >Захаваць і дадаць наступны</Button
                 >
             </template>
-            <Button :disabled="form.processing || uncertain">{{
+            <Button :disabled="form.processing || saveOutcomeUncertain">{{
                 form.processing
                     ? 'Захаванне…'
                     : revisionMode

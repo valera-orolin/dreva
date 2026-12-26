@@ -16,10 +16,10 @@ abstract class ArchiveRecordMutationRequest extends FormRequest
     /** Preserve the missing-record response when validation stops the request before the action. */
     protected function failedValidation(Validator $validator): void
     {
-        /** @var int|null $record */
-        $record = $this->route('record');
-        if ($record !== null) {
-            app(ArchiveRecordRepository::class)->find($record);
+        /** @var int|null $recordId */
+        $recordId = $this->route('record');
+        if ($recordId !== null) {
+            app(ArchiveRecordRepository::class)->find($recordId);
         }
 
         parent::failedValidation($validator);

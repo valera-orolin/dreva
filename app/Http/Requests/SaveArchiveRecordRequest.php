@@ -8,11 +8,11 @@ use Illuminate\Validation\Validator;
 
 class SaveArchiveRecordRequest extends ArchiveRecordMutationRequest
 {
-    protected function validator(ArchiveRecordValidator $archiveValidator): Validator
+    protected function validator(ArchiveRecordValidator $archiveRecordValidator): Validator
     {
         $materialId = $this->defaultMaterialId();
 
-        return $archiveValidator->make(
+        return $archiveRecordValidator->makeValidator(
             $this->validationData(),
             household: $materialId !== null,
             defaultMaterialId: $materialId,
@@ -20,7 +20,7 @@ class SaveArchiveRecordRequest extends ArchiveRecordMutationRequest
         );
     }
 
-    public function command(): ArchiveRecordSaveCommand
+    public function buildSaveCommand(): ArchiveRecordSaveCommand
     {
         return ArchiveRecordSaveCommand::fromValidated($this->validated());
     }

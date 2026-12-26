@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
 
     private function bindArchiveRoutes(): void
     {
-        $repositories = [
+        $repositoryClassByRouteParameter = [
             'book' => MetricBookRepository::class,
             'material' => RevisionMaterialRepository::class,
             'parish' => ParishRepository::class,
@@ -48,8 +48,8 @@ class AppServiceProvider extends ServiceProvider
             'surname' => SurnameRepository::class,
         ];
 
-        foreach ($repositories as $parameter => $repository) {
-            Route::bind($parameter, function (string $value, MatchedRoute $route) use ($parameter, $repository): Model|int {
+        foreach ($repositoryClassByRouteParameter as $parameter => $repositoryClass) {
+            Route::bind($parameter, function (string $value, MatchedRoute $route) use ($parameter, $repositoryClass): Model|int {
                 $id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                 abort_if($id === false || ! ctype_digit($value), 404);
 
@@ -62,7 +62,7 @@ class AppServiceProvider extends ServiceProvider
                     return app(SurnameRepository::class)->findInParish($parish, $id);
                 }
 
-                return app($repository)->find($id);
+                return app($repositoryClass)->find($id);
             });
         }
     }

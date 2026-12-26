@@ -16,8 +16,8 @@ class ProfileUpdateRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(UserRepository $users): array
+    public function rules(UserRepository $userRepository): array
     {
-        return $this->profileRules($users, $this->user()->id);
+        return $this->profileRules($userRepository, $this->user()->id);
     }
 }

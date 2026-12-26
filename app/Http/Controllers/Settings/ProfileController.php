@@ -30,9 +30,9 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request, UpdateUserProfile $profile): RedirectResponse
+    public function update(ProfileUpdateRequest $request, UpdateUserProfile $updateUserProfile): RedirectResponse
     {
-        $profile->handle($request->user(), [
+        $updateUserProfile->handle($request->user(), [
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
         ]);
@@ -45,13 +45,13 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request, DeleteUserProfile $profile): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, DeleteUserProfile $deleteUserProfile): RedirectResponse
     {
         $user = $request->user();
 
         Auth::logout();
 
-        $profile->handle($user);
+        $deleteUserProfile->handle($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

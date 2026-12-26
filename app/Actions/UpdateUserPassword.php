@@ -7,11 +7,11 @@ use App\Repositories\UserRepository;
 
 class UpdateUserPassword
 {
-    public function __construct(private UserRepository $users) {}
+    public function __construct(private UserRepository $userRepository) {}
 
     public function handle(User $user, string $password): void
     {
         $user->forceFill(['password' => $password]);
-        $this->users->save($user);
+        $this->userRepository->save($user);
     }
 }

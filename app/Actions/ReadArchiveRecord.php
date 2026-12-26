@@ -14,42 +14,42 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 class ReadArchiveRecord
 {
     public function __construct(
-        private ArchiveRecordRepository $records,
-        private MetricBookRepository $books,
-        private RevisionMaterialRepository $materials,
+        private ArchiveRecordRepository $archiveRecordRepository,
+        private MetricBookRepository $metricBookRepository,
+        private RevisionMaterialRepository $revisionMaterialRepository,
     ) {}
 
     /** @return array{book: MetricBook, record: ArchiveRecord} */
-    public function inBook(int $bookId, int $recordId): array
+    public function loadRecordInBook(int $bookId, int $recordId): array
     {
-        $record = $this->records->find($recordId);
-        self::ensureSource($record, $bookId, null);
+        $record = $this->archiveRecordRepository->find($recordId);
+        self::ensureRecordBelongsToSource($record, $bookId, null);
 
-        return ['book' => $this->books->withParish($bookId), 'record' => $record];
+        return ['book' => $this->metricBookRepository->withParish($bookId), 'record' => $record];
     }
 
     /** @return array{material: RevisionMaterial, record: ArchiveRecord} */
-    public function inMaterial(int $materialId, int $recordId): array
+    public function loadHouseholdInMaterial(int $materialId, int $recordId): array
     {
-        $record = $this->records->find($recordId);
-        self::ensureSource($record, null, $materialId);
+        $record = $this->archiveRecordRepository->find($recordId);
+        self::ensureRecordBelongsToSource($record, null, $materialId);
 
-        return ['material' => $this->materials->withSettlement($materialId), 'record' => $record];
+        return ['material' => $this->revisionMaterialRepository->withSettlement($materialId), 'record' => $record];
     }
 
     /** @return Collection<int, MetricBook> */
-    public function books(): Collection
+    public function listMetricBookOptions(): Collection
     {
-        return $this->books->options();
+        return $this->metricBookRepository->options();
     }
 
     /** @return Collection<int, RevisionMaterial> */
-    public function materials(): Collection
+    public function listRevisionMaterialOptions(): Collection
     {
-        return $this->materials->options();
+        return $this->revisionMaterialRepository->options();
     }
 
-    public static function ensureSource(ArchiveRecord $record, ?int $bookId, ?int $materialId): void
+    public static function ensureRecordBelongsToSource(ArchiveRecord $record, ?int $bookId, ?int $materialId): void
     {
         if (($bookId !== null && $record->metric_book_id !== $bookId)
             || ($materialId !== null && $record->revision_material_id !== $materialId)) {

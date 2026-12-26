@@ -23,12 +23,12 @@ const deletionDisabledReason = computed(() => {
     return `Выдаленне немагчыма: у парафіі ёсць ${books && settlements ? 'метрычныя кнігі і населеныя пункты' : books ? 'метрычныя кнігі' : 'населеныя пункты'}.`;
 });
 const deletion = useForm({});
-const uncertain = ref(false);
-function remove() {
+const deletionOutcomeUncertain = ref(false);
+function deleteParish() {
     if (deletionDisabledReason.value) return;
     deletion.submit(destroy(props.parish.id), {
         onNetworkError: () => {
-            uncertain.value = true;
+            deletionOutcomeUncertain.value = true;
             return false;
         },
     });
@@ -58,9 +58,9 @@ function remove() {
                 description="Можна выдаліць толькі парафію без кніг і населеных пунктаў."
                 :processing="deletion.processing"
                 :disabled-reason="deletionDisabledReason"
-                :uncertain="uncertain"
+                :uncertain="deletionOutcomeUncertain"
                 :errors="deletion.errors"
-                @confirm="remove"
+                @confirm="deleteParish"
                 >Выдаліць парафію</ConfirmDeletion
             >
         </Heading>

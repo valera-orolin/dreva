@@ -19,7 +19,7 @@ class ParishRepository
     }
 
     /** @return LengthAwarePaginator<int, Parish> */
-    public function search(string $search): LengthAwarePaginator
+    public function paginateParishes(string $search): LengthAwarePaginator
     {
         return Parish::query()->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
             $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';

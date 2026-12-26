@@ -20,7 +20,7 @@ class RevisionMaterialRepository
         return RevisionMaterial::query()->whereKey($id)->exists();
     }
 
-    public function hasYear(int $settlementId, ?int $year, ?int $exceptId): bool
+    public function existsForSettlementAndYear(int $settlementId, ?int $year, ?int $exceptId): bool
     {
         return RevisionMaterial::query()->where('settlement_id', $settlementId)->where('year', $year)
             ->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))->exists();
@@ -31,7 +31,7 @@ class RevisionMaterialRepository
         return RevisionMaterial::query()->with('settlement.parish')->findOrFail($id);
     }
 
-    public function details(int $id): RevisionMaterial
+    public function findWithSettlementAndRecordCount(int $id): RevisionMaterial
     {
         return RevisionMaterial::query()->with('settlement.parish')->withCount('records')->findOrFail($id);
     }
@@ -44,7 +44,7 @@ class RevisionMaterialRepository
     }
 
     /** @return LengthAwarePaginator<int, RevisionMaterial> */
-    public function inSettlement(int $settlementId, string $search): LengthAwarePaginator
+    public function paginateSettlementMaterials(int $settlementId, string $search): LengthAwarePaginator
     {
         $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
 
@@ -55,7 +55,7 @@ class RevisionMaterialRepository
     }
 
     /** @return LengthAwarePaginator<int, ArchiveRecord> */
-    public function records(int $materialId, string $search): LengthAwarePaginator
+    public function paginateMaterialHouseholds(int $materialId, string $search): LengthAwarePaginator
     {
         return ArchiveRecord::query()->where('revision_material_id', $materialId)
             ->when($search !== '', fn ($query) => $query->searchText($search))
@@ -63,7 +63,7 @@ class RevisionMaterialRepository
     }
 
     /** @return LengthAwarePaginator<int, ArchiveRecord> */
-    public function searchSettlementRecords(int $settlementId, string $search): LengthAwarePaginator
+    public function paginateSettlementHouseholds(int $settlementId, string $search): LengthAwarePaginator
     {
         return ArchiveRecord::query()
             ->whereHas('material', fn ($query) => $query->where('settlement_id', $settlementId))
@@ -93,7 +93,7 @@ class RevisionMaterialRepository
         }
     }
 
-    public function hasRecords(RevisionMaterial $material): bool
+    public function hasRecordsIncludingDeleted(RevisionMaterial $material): bool
     {
         return $material->records()->withTrashed()->exists();
     }

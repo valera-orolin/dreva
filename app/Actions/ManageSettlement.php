@@ -15,32 +15,32 @@ use Illuminate\Validation\ValidationException;
 class ManageSettlement
 {
     public function __construct(
-        private SettlementRepository $settlements,
-        private ParishRepository $parishes,
+        private SettlementRepository $settlementRepository,
+        private ParishRepository $parishRepository,
         private DatabaseTransaction $transaction,
     ) {}
 
     /** @return LengthAwarePaginator<int, Settlement> */
-    public function inParish(int $parishId, string $search): LengthAwarePaginator
+    public function searchSettlementsInParish(int $parishId, string $search): LengthAwarePaginator
     {
-        return $this->settlements->inParish($parishId, $search);
+        return $this->settlementRepository->paginateParishSettlements($parishId, $search);
     }
 
-    public function show(int $settlementId): Settlement
+    public function loadSettlementDetails(int $settlementId): Settlement
     {
-        return $this->settlements->details($settlementId);
+        return $this->settlementRepository->findWithParishAndMaterialCount($settlementId);
     }
 
     /** @return Collection<int, Parish> */
-    public function parishes(): Collection
+    public function listParishOptions(): Collection
     {
-        return $this->parishes->options();
+        return $this->parishRepository->options();
     }
 
     /** @return iterable<string> */
-    public function names(int $parishId): iterable
+    public function listSettlementNamesInParish(int $parishId): iterable
     {
-        return $this->settlements->namesInParish($parishId);
+        return $this->settlementRepository->iterateParishSettlementNames($parishId);
     }
 
     /** @param array<string, mixed> $data */
@@ -48,30 +48,30 @@ class ManageSettlement
     {
         abort_unless((int) $data['parish_id'] === $parishId, 404);
 
-        return $this->settlements->create($data);
+        return $this->settlementRepository->create($data);
     }
 
     /** @param array<string, mixed> $data */
     public function update(int $settlementId, array $data, bool $confirmed): void
     {
         $this->transaction->run(function () use ($settlementId, $data, $confirmed): void {
-            $settlement = $this->settlements->find($settlementId, lock: true);
+            $settlement = $this->settlementRepository->find($settlementId, lock: true);
             $settlement->fill($data);
-            if ($settlement->isDirty('parish_id') && $this->settlements->hasMaterials($settlement) && ! $confirmed) {
+            if ($settlement->isDirty('parish_id') && $this->settlementRepository->hasMaterials($settlement) && ! $confirmed) {
                 throw ValidationException::withMessages(['confirm_impact' => 'Пацвердзіце: змена парафіі змяняе даследчую прыналежнасць ўсіх рэвізскіх казак гэтага населенага пункта.']);
             }
-            $this->settlements->save($settlement);
+            $this->settlementRepository->save($settlement);
         });
     }
 
     public function delete(int $settlementId): int
     {
-        $settlement = $this->settlements->find($settlementId);
-        if ($this->settlements->hasMaterials($settlement)) {
+        $settlement = $this->settlementRepository->find($settlementId);
+        if ($this->settlementRepository->hasMaterials($settlement)) {
             throw ValidationException::withMessages(['general' => 'Населены пункт выкарыстоўваецца рэвізскімі казкамі. Яго можна рэдагаваць, але нельга выдаліць.']);
         }
         try {
-            $this->settlements->delete($settlementId);
+            $this->settlementRepository->delete($settlementId);
         } catch (QueryException $exception) {
             if ($exception->getCode() !== '23503') {
                 throw $exception;

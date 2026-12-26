@@ -42,11 +42,11 @@ const sourceRoutes = {
     metric: {
         parentField: 'metric_book_id',
         store: storeMetric,
-        update: (book: number, record: number) =>
-            updateMetric({ book, record }),
+        update: (bookId: number, recordId: number) =>
+            updateMetric({ book: bookId, record: recordId }),
         parentUrl: showBook.url,
-        recordUrl: (book: number, record: number) =>
-            showMetric.url({ book, record }),
+        recordUrl: (bookId: number, recordId: number) =>
+            showMetric.url({ book: bookId, record: recordId }),
         submittedLabel: 'Адкрыць кнігу, у якую адпраўлены акт',
         originalLabel: 'Праверыць акт у папярэдняй кнізе',
         targetLabel: 'Праверыць акт у выбранай кнізе',
@@ -54,11 +54,11 @@ const sourceRoutes = {
     revision: {
         parentField: 'revision_material_id',
         store: storeHousehold,
-        update: (material: number, record: number) =>
-            updateHousehold({ material, record }),
+        update: (materialId: number, recordId: number) =>
+            updateHousehold({ material: materialId, record: recordId }),
         parentUrl: showMaterial.url,
-        recordUrl: (material: number, record: number) =>
-            showHousehold.url({ material, record }),
+        recordUrl: (materialId: number, recordId: number) =>
+            showHousehold.url({ material: materialId, record: recordId }),
         submittedLabel: 'Адкрыць рэвізскую казку, у якую адпраўлены двор',
         originalLabel: 'Праверыць двор ў папярэдняй рэвізскай казцы',
         targetLabel: 'Праверыць двор ў выбранай рэвізскай казцы',
@@ -123,7 +123,7 @@ export function useArchiveRecordSave(
         note: record?.note ?? '',
         confirm_duplicate: false,
     });
-    const uncertain = ref(false);
+    const saveOutcomeUncertain = ref(false);
     const submittedLocation = shallowRef<SubmittedLocation | null>(null);
     const recoveryLinks = computed(() =>
         buildRecoveryLinks(submittedLocation.value),
@@ -169,8 +169,8 @@ export function useArchiveRecordSave(
         callbacks.readyForNext();
     }
 
-    function submit(continueRequested: boolean) {
-        if (uncertain.value || form.processing) return;
+    function submitRecordSave(continueRequested: boolean) {
+        if (saveOutcomeUncertain.value || form.processing) return;
 
         const { source, parentId, record } = context;
         const routes = sourceRoutes[source];
@@ -213,11 +213,17 @@ export function useArchiveRecordSave(
                 callbacks.saved();
             },
             onNetworkError: () => {
-                uncertain.value = true;
+                saveOutcomeUncertain.value = true;
                 return false;
             },
         });
     }
 
-    return { form, submit, uncertain, recoveryLinks, currentRecordUrl };
+    return {
+        form,
+        submitRecordSave,
+        saveOutcomeUncertain,
+        recoveryLinks,
+        currentRecordUrl,
+    };
 }

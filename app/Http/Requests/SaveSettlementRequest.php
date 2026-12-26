@@ -17,7 +17,7 @@ class SaveSettlementRequest extends FormRequest
     }
 
     /** @return array<string, array<mixed>> */
-    public function rules(ParishRepository $repository): array
+    public function rules(ParishRepository $parishRepository): array
     {
         $settlement = $this->route('settlement');
         $existingType = $settlement instanceof Settlement ? $settlement->settlement_type : null;
@@ -27,7 +27,7 @@ class SaveSettlementRequest extends FormRequest
 
         return [
             'name_be' => ['required', 'string', 'max:255'],
-            'parish_id' => ['bail', $this->route('settlement') ? 'sometimes' : 'required', 'integer', new RepositoryExists($repository->exists(...))],
+            'parish_id' => ['bail', $this->route('settlement') ? 'sometimes' : 'required', 'integer', new RepositoryExists($parishRepository->exists(...))],
             'alternative_names' => ['nullable', 'array', 'list'],
             'alternative_names.*' => ['array:name,language'],
             'alternative_names.*.name' => ['required', 'string', 'max:255'],

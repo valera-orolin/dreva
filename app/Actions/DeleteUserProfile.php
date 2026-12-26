@@ -7,10 +7,10 @@ use App\Repositories\UserRepository;
 
 class DeleteUserProfile
 {
-    public function __construct(private UserRepository $users) {}
+    public function __construct(private UserRepository $userRepository) {}
 
     public function handle(User $user): void
     {
-        $this->users->delete($user);
+        $this->userRepository->delete($user);
     }
 }

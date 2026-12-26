@@ -13,7 +13,7 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    public function __construct(private UserRepository $users) {}
+    public function __construct(private UserRepository $userRepository) {}
 
     /**
      * Validate and create a newly registered user.
@@ -23,11 +23,11 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         Validator::make($input, [
-            ...$this->profileRules($this->users),
+            ...$this->profileRules($this->userRepository),
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return $this->users->create([
+        return $this->userRepository->create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],

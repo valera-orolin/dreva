@@ -94,7 +94,7 @@ const recordTitle = computed(
 const deletion = useForm({
     confirmed: true,
 });
-const uncertain = ref(false);
+const deletionOutcomeUncertain = ref(false);
 const deleteOpen = ref(false);
 const currentUrl = computed(() =>
     revisionMode.value && props.material
@@ -106,7 +106,7 @@ const currentUrl = computed(() =>
           ? showMetric.url({ book: props.book.id, record: props.record.id })
           : '#',
 );
-function remove() {
+function deleteArchiveRecord() {
     const url =
         revisionMode.value && props.material
             ? destroyHousehold({
@@ -120,7 +120,7 @@ function remove() {
     deletion.submit(url, {
         preserveScroll: true,
         onNetworkError: () => {
-            uncertain.value = true;
+            deletionOutcomeUncertain.value = true;
             return false;
         },
     });
@@ -207,7 +207,11 @@ function remove() {
                         class="underline"
                         >Прачытаць актуальны стан у новай укладцы</a
                     >
-                    <div v-if="uncertain" role="alert" class="grid gap-2">
+                    <div
+                        v-if="deletionOutcomeUncertain"
+                        role="alert"
+                        class="grid gap-2"
+                    >
                         <p>
                             Вынік не пацверджаны. Перад паўторам перачытайце
                             захаваны стан. Выдаленне магло завяршыцца.
@@ -221,15 +225,17 @@ function remove() {
                         ><Button
                             type="button"
                             variant="outline"
-                            @click="uncertain = false"
+                            @click="deletionOutcomeUncertain = false"
                             >Захаваны стан перачытаны</Button
                         >
                     </div>
                     <FormActions :processing="deletion.processing">
                         <Button
                             variant="destructive"
-                            :disabled="deletion.processing || uncertain"
-                            @click="remove"
+                            :disabled="
+                                deletion.processing || deletionOutcomeUncertain
+                            "
+                            @click="deleteArchiveRecord"
                             >Выдаліць</Button
                         ></FormActions
                     ></DialogContent

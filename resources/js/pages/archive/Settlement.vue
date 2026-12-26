@@ -44,13 +44,17 @@ const deletionDisabledReason = computed(() =>
         ? 'Выдаленне немагчыма: у населеным пункце ёсць рэвізскія казкі.'
         : undefined,
 );
-const uncertain = ref(false);
-function remove() {
-    if (deletionDisabledReason.value || deletion.processing || uncertain.value)
+const deletionOutcomeUncertain = ref(false);
+function deleteSettlement() {
+    if (
+        deletionDisabledReason.value ||
+        deletion.processing ||
+        deletionOutcomeUncertain.value
+    )
         return;
     deletion.submit(destroy(props.settlement.id), {
         onNetworkError: () => {
-            uncertain.value = true;
+            deletionOutcomeUncertain.value = true;
             return false;
         },
     });
@@ -92,9 +96,9 @@ function remove() {
                 description="Можна выдаліць толькі населены пункт без рэвізскіх казак."
                 :processing="deletion.processing"
                 :disabled-reason="deletionDisabledReason"
-                :uncertain="uncertain"
+                :uncertain="deletionOutcomeUncertain"
                 :errors="deletion.errors"
-                @confirm="remove"
+                @confirm="deleteSettlement"
                 >Выдаліць населены пункт</ConfirmDeletion
             >
         </Heading>

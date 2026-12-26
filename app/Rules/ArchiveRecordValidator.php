@@ -12,16 +12,16 @@ use Illuminate\Validation\Validator;
 class ArchiveRecordValidator
 {
     /** @param array<string, mixed> $data */
-    public function command(array $data, ?bool $household = null, ?int $defaultMaterialId = null, bool $import = false): ArchiveRecordSaveCommand
+    public function validateAndBuildSaveCommand(array $data, ?bool $household = null, ?int $defaultMaterialId = null, bool $import = false): ArchiveRecordSaveCommand
     {
-        return ArchiveRecordSaveCommand::fromValidated($this->make($data, $household, $defaultMaterialId, $import)->validate());
+        return ArchiveRecordSaveCommand::fromValidated($this->makeValidator($data, $household, $defaultMaterialId, $import)->validate());
     }
 
     /**
      * @param  array<string, mixed>  $data
      * @param  array<string, array<mixed>>  $extraRules
      */
-    public function make(array $data, ?bool $household = null, ?int $defaultMaterialId = null, bool $import = false, array $extraRules = []): Validator
+    public function makeValidator(array $data, ?bool $household = null, ?int $defaultMaterialId = null, bool $import = false, array $extraRules = []): Validator
     {
         $household ??= ($data['record_kind'] ?? null) === RecordKind::RevisionHousehold->value;
         if ($defaultMaterialId !== null) {
@@ -58,12 +58,12 @@ class ArchiveRecordValidator
             'texts.translation' => 'record.translation',
             'citation' => 'record.source',
         ] : []);
-        $validator->after(fn (Validator $validator) => $this->validateFields($validator, $household, $import));
+        $validator->after(fn (Validator $validator) => $this->validateRecordFields($validator, $household, $import));
 
         return $validator;
     }
 
-    private function validateFields(Validator $validator, bool $household, bool $import): void
+    private function validateRecordFields(Validator $validator, bool $household, bool $import): void
     {
         if ($validator->errors()->isNotEmpty()) {
             return;

@@ -31,7 +31,7 @@ class SurnameRepository
             ->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))->exists();
     }
 
-    public function details(int $id, ?Parish $parish = null): Surname
+    public function findWithParishes(int $id, ?Parish $parish = null): Surname
     {
         return $parish === null
             ? Surname::query()->with('parishes')->findOrFail($id)
@@ -39,26 +39,26 @@ class SurnameRepository
     }
 
     /** @return LengthAwarePaginator<int, Surname> */
-    public function search(string $search): LengthAwarePaginator
+    public function paginateDictionarySurnames(string $search): LengthAwarePaginator
     {
         return Surname::query()->search($search)->alphabetical()->paginate(12)->withQueryString();
     }
 
     /** @return LengthAwarePaginator<int, Surname&object{pivot: Pivot}> */
-    public function inParish(Parish $parish, string $search): LengthAwarePaginator
+    public function paginateParishSurnames(Parish $parish, string $search): LengthAwarePaginator
     {
         return $parish->surnames()->search($search)->alphabetical()->paginate(12)->withQueryString();
     }
 
     /** @return LengthAwarePaginator<int, Surname> */
-    public function outsideParish(int $parishId, string $search): LengthAwarePaginator
+    public function paginateDictionarySurnamesOutsideParish(int $parishId, string $search): LengthAwarePaginator
     {
         return Surname::query()->whereDoesntHave('parishes', fn ($query) => $query->whereKey($parishId))
             ->search($search)->alphabetical()->paginate(12, ['*'], 'dictionary_page')->withQueryString();
     }
 
     /** @return iterable<Surname> */
-    public function export(Parish $parish): iterable
+    public function iterateParishSurnames(Parish $parish): iterable
     {
         return $parish->surnames()->alphabetical()->cursor();
     }
@@ -88,18 +88,18 @@ class SurnameRepository
         }
     }
 
-    public function attach(Surname $surname, int $parishId): void
+    public function attachToParish(Surname $surname, int $parishId): void
     {
         $surname->parishes()->syncWithoutDetaching([$parishId]);
     }
 
     /** @param list<int|string> $parishIds */
-    public function sync(Surname $surname, array $parishIds): void
+    public function syncParishes(Surname $surname, array $parishIds): void
     {
         $surname->parishes()->sync($parishIds);
     }
 
-    public function detach(Surname $surname, int $parishId): void
+    public function detachFromParish(Surname $surname, int $parishId): void
     {
         $surname->parishes()->detach($parishId);
     }

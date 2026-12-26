@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 class SaveSurname
 {
     public function __construct(
-        private SurnameRepository $surnames,
+        private SurnameRepository $surnameRepository,
         private DatabaseTransaction $transaction,
     ) {}
 
@@ -21,19 +21,19 @@ class SaveSurname
     {
         try {
             return $this->transaction->run(function () use ($data, $surnameId, $parishId): Surname {
-                $surname = $surnameId === null ? new Surname : $this->surnames->find($surnameId, lock: true);
+                $surname = $surnameId === null ? new Surname : $this->surnameRepository->find($surnameId, lock: true);
                 if ($parishId !== null && $surnameId !== null) {
-                    abort_unless($this->surnames->belongsToParish($surname, $parishId), 404);
+                    abort_unless($this->surnameRepository->belongsToParish($surname, $parishId), 404);
                 }
                 foreach (['be', 'ru', 'pl'] as $language) {
                     $data['name_'.$language] = Surname::spelling($data['name_'.$language] ?? null);
                 }
                 $surname->fill(Arr::only($data, ['name_be', 'name_ru', 'name_pl', 'alternative_names']));
-                $this->surnames->save($surname);
+                $this->surnameRepository->save($surname);
                 if ($parishId !== null) {
-                    $this->surnames->attach($surname, $parishId);
+                    $this->surnameRepository->attachToParish($surname, $parishId);
                 } elseif (array_key_exists('parish_ids', $data)) {
-                    $this->surnames->sync($surname, $data['parish_ids']);
+                    $this->surnameRepository->syncParishes($surname, $data['parish_ids']);
                 }
 
                 return $surname;

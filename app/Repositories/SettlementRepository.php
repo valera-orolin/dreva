@@ -22,13 +22,13 @@ class SettlementRepository
         return Settlement::query()->with('parish')->findOrFail($id);
     }
 
-    public function details(int $id): Settlement
+    public function findWithParishAndMaterialCount(int $id): Settlement
     {
         return Settlement::query()->with('parish')->withCount('materials')->findOrFail($id);
     }
 
     /** @return LengthAwarePaginator<int, Settlement> */
-    public function inParish(int $parishId, string $search): LengthAwarePaginator
+    public function paginateParishSettlements(int $parishId, string $search): LengthAwarePaginator
     {
         return Settlement::query()->where('parish_id', $parishId)
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
@@ -40,7 +40,7 @@ class SettlementRepository
     }
 
     /** @return iterable<string> */
-    public function namesInParish(int $parishId): iterable
+    public function iterateParishSettlementNames(int $parishId): iterable
     {
         $settlements = Settlement::query()->where('parish_id', $parishId)->select('name_be')
             ->orderByRaw('LOWER(name_be) COLLATE "be-x-icu"')->orderBy('id')->cursor();

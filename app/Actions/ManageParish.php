@@ -9,27 +9,27 @@ use Illuminate\Validation\ValidationException;
 
 class ManageParish
 {
-    public function __construct(private ParishRepository $parishes) {}
+    public function __construct(private ParishRepository $parishRepository) {}
 
     /** @param array<string, mixed> $data */
     public function create(array $data): Parish
     {
-        return $this->parishes->create($data);
+        return $this->parishRepository->create($data);
     }
 
     /** @param array<string, mixed> $data */
     public function update(int $parishId, array $data): void
     {
-        $this->parishes->update($this->parishes->find($parishId), $data);
+        $this->parishRepository->update($this->parishRepository->find($parishId), $data);
     }
 
     public function delete(int $parishId): void
     {
-        if ($this->parishes->isInUse($this->parishes->find($parishId))) {
+        if ($this->parishRepository->isInUse($this->parishRepository->find($parishId))) {
             throw ValidationException::withMessages(['general' => 'Парафія выкарыстоўваецца. Яе можна рэдагаваць, але нельга выдаліць.']);
         }
         try {
-            $this->parishes->delete($parishId);
+            $this->parishRepository->delete($parishId);
         } catch (QueryException $exception) {
             if ($exception->getCode() !== '23503') {
                 throw $exception;

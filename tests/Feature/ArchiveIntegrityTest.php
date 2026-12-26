@@ -99,7 +99,7 @@ test('a direct save reports the duplicate record and its source', function (stri
     ]);
     $book = MetricBook::factory()->create();
 
-    expect(fn () => app(SaveArchiveRecord::class)->inBook([
+    expect(fn () => app(SaveArchiveRecord::class)->saveRecordInBook([
         'metric_book_id' => $book->id,
         'record_kind' => 'Marriage',
         'texts' => ['translation' => 'Паўторны тэкст'],

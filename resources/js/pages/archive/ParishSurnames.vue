@@ -27,7 +27,7 @@ const searchForm = useForm({
     dictionary_q: props.dictionarySearch,
 });
 const attachment = useForm({ surname_id: 0 });
-const uncertain = ref(false);
+const attachOutcomeUncertain = ref(false);
 const searchFailed = ref(false);
 const attachFailed = ref(false);
 const exportLanguages = ref(['be', '', '']);
@@ -39,7 +39,7 @@ const languageOptions = [
     { value: 'ru', label: 'Руская' },
     { value: 'pl', label: 'Польская' },
 ];
-function search() {
+function submitSurnameSearch() {
     searchForm.get(index.url(props.parish.id), {
         preserveState: true,
         onSuccess: () => {
@@ -51,12 +51,12 @@ function search() {
         },
     });
 }
-function linkSurname(id: number) {
-    attachment.surname_id = id;
+function attachSurnameToParish(surnameId: number) {
+    attachment.surname_id = surnameId;
     attachment.submit(attach(props.parish.id), {
         preserveScroll: true,
         onNetworkError: () => {
-            uncertain.value = true;
+            attachOutcomeUncertain.value = true;
             return false;
         },
         onHttpException: () => {
@@ -81,7 +81,7 @@ function linkSurname(id: number) {
         </Heading>
         <section class="archive-paper grid gap-4 p-5">
             <h2 class="text-xl">Далучыць існае прозвішча са слоўніка</h2>
-            <form class="grid gap-2" @submit.prevent="search">
+            <form class="grid gap-2" @submit.prevent="submitSurnameSearch">
                 <label for="dictionary-search"
                     >Пошук ва ўсім агульным слоўніку</label
                 >
@@ -97,7 +97,7 @@ function linkSurname(id: number) {
                         search-label="Знайсці ў слоўніку"
                         @reset="
                             searchForm.dictionary_q = '';
-                            search();
+                            submitSurnameSearch();
                         "
                     />
                 </div>
@@ -114,8 +114,10 @@ function linkSurname(id: number) {
                     <SurnameSpellings :surname="surname" />
                     <Button
                         variant="outline"
-                        :disabled="attachment.processing || uncertain"
-                        @click="linkSurname(surname.id)"
+                        :disabled="
+                            attachment.processing || attachOutcomeUncertain
+                        "
+                        @click="attachSurnameToParish(surname.id)"
                         >Далучыць</Button
                     >
                 </li>
@@ -150,14 +152,16 @@ function linkSurname(id: number) {
             <p v-if="attachFailed" role="alert">
                 Не ўдалося далучыць прозвішча. Паўтарыце спробу.
             </p>
-            <div v-if="uncertain" role="alert" class="grid gap-3">
+            <div v-if="attachOutcomeUncertain" role="alert" class="grid gap-3">
                 <p>
                     Вынік не пацверджаны. Перад паўторам перачытайце спіс
                     парафіі.
                 </p>
                 <a :href="index.url(parish.id)" target="_blank" rel="noopener"
                     >Адкрыць спіс у новай укладцы</a
-                ><Button variant="outline" @click="uncertain = false"
+                ><Button
+                    variant="outline"
+                    @click="attachOutcomeUncertain = false"
                     >Захаваны стан перачытаны</Button
                 >
             </div>
@@ -214,7 +218,7 @@ function linkSurname(id: number) {
                 >
             </div>
         </section>
-        <form class="grid gap-2" @submit.prevent="search">
+        <form class="grid gap-2" @submit.prevent="submitSurnameSearch">
             <label for="parish-surname-search"
                 >Пошук па ўсіх напісаннях у парафіі «{{
                     parish.name_be
@@ -231,7 +235,7 @@ function linkSurname(id: number) {
                     :processing="searchForm.processing"
                     @reset="
                         searchForm.q = '';
-                        search();
+                        submitSurnameSearch();
                     "
                 />
             </div>

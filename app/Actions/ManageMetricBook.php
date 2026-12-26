@@ -19,39 +19,39 @@ use Throwable;
 class ManageMetricBook
 {
     public function __construct(
-        private MetricBookRepository $books,
-        private ParishRepository $parishes,
+        private MetricBookRepository $metricBookRepository,
+        private ParishRepository $parishRepository,
         private DatabaseTransaction $transaction,
     ) {}
 
-    public function show(int $bookId): MetricBook
+    public function loadBookDetails(int $bookId): MetricBook
     {
-        return $this->books->details($bookId);
+        return $this->metricBookRepository->findWithParishAndRecordCounts($bookId);
     }
 
     /** @return LengthAwarePaginator<int, ArchiveRecord> */
-    public function records(int $bookId, ?string $kind, string $search): LengthAwarePaginator
+    public function searchBookRecords(int $bookId, ?string $kind, string $search): LengthAwarePaginator
     {
-        return $this->books->records($bookId, $kind, $search);
+        return $this->metricBookRepository->paginateBookRecords($bookId, $kind, $search);
     }
 
     /** @return Collection<int, MetricBook> */
-    public function books(): Collection
+    public function listMetricBookOptions(): Collection
     {
-        return $this->books->options();
+        return $this->metricBookRepository->options();
     }
 
     /** @return Collection<int, Parish> */
-    public function parishes(): Collection
+    public function listParishOptions(): Collection
     {
-        return $this->parishes->options();
+        return $this->parishRepository->options();
     }
 
     /** @param array{parish_id: int|string, year: int|string} $data */
     public function create(array $data): MetricBook
     {
         try {
-            return $this->transaction->run(fn () => $this->books->create($data));
+            return $this->transaction->run(fn () => $this->metricBookRepository->create($data));
         } catch (Throwable $exception) {
             $this->handleFailure($exception, $data);
         }
@@ -62,12 +62,12 @@ class ManageMetricBook
     {
         try {
             $this->transaction->run(function () use ($bookId, $data, $confirmed): void {
-                $book = $this->books->find($bookId, lock: true);
+                $book = $this->metricBookRepository->find($bookId, lock: true);
                 $book->fill($data);
-                if ($book->isDirty(['parish_id', 'year']) && $this->books->hasRecords($book) && ! $confirmed) {
+                if ($book->isDirty(['parish_id', 'year']) && $this->metricBookRepository->hasRecordsIncludingDeleted($book) && ! $confirmed) {
                     throw ValidationException::withMessages(['confirm_impact' => 'Пацвердзіце: змена парафіі або года ўплывае на ўсе запісы кнігі.']);
                 }
-                $this->books->save($book);
+                $this->metricBookRepository->save($book);
             });
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
@@ -78,12 +78,12 @@ class ManageMetricBook
 
     public function delete(int $bookId): int
     {
-        $book = $this->books->find($bookId);
-        if ($this->books->hasRecords($book)) {
+        $book = $this->metricBookRepository->find($bookId);
+        if ($this->metricBookRepository->hasRecordsIncludingDeleted($book)) {
             throw ValidationException::withMessages(['general' => 'У кнізе ёсць запісы. Яе нельга выдаліць.']);
         }
         try {
-            $this->books->delete($bookId);
+            $this->metricBookRepository->delete($bookId);
         } catch (ArchiveSourceInUse) {
             throw ValidationException::withMessages(['general' => 'У кнізе ўжо ёсць запісы. Выдаленне адхілена.']);
         }
@@ -95,10 +95,10 @@ class ManageMetricBook
     private function handleFailure(Throwable $exception, array $data): never
     {
         if ($exception instanceof DuplicateArchiveYear) {
-            $existing = $this->books->forYear((int) $data['parish_id'], (int) $data['year']);
+            $existingBook = $this->metricBookRepository->findByParishAndYear((int) $data['parish_id'], (int) $data['year']);
             throw ValidationException::withMessages([
                 'year' => 'Кніга гэтай парафіі за гэты год ужо існуе.',
-                'existing_book' => $existing ? route('archive.books.show', $existing) : route('archive.parishes.index'),
+                'existing_book' => $existingBook ? route('archive.books.show', $existingBook) : route('archive.parishes.index'),
             ]);
         }
         report($exception);

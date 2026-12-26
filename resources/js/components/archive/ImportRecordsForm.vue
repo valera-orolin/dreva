@@ -41,30 +41,31 @@ const emit = defineEmits<{
     saved: [count: number];
     cancel: [];
 }>();
-const form = useForm<{ file: File | null }>({ file: null });
-const preview = ref<ImportRecord[] | null>(null);
-const uncertain = ref(false);
+const importForm = useForm<{ file: File | null }>({ file: null });
+const importPreviewRecords = ref<ImportRecord[] | null>(null);
+const importOutcomeUncertain = ref(false);
 watch(
-    () => form.processing,
+    () => importForm.processing,
     (value) => emit('processing', value),
 );
 
 function selectFile(event: Event) {
-    form.file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    preview.value = null;
-    uncertain.value = false;
-    form.clearErrors();
+    importForm.file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    importPreviewRecords.value = null;
+    importOutcomeUncertain.value = false;
+    importForm.clearErrors();
 }
 
-function submit() {
-    if (!form.file || form.processing) return;
-    if (!preview.value) {
-        form.submit(importPreview(props.bookId), {
+function submitImportStep() {
+    if (!importForm.file || importForm.processing) return;
+    if (!importPreviewRecords.value) {
+        importForm.submit(importPreview(props.bookId), {
             onSuccess: (page) => {
-                preview.value = page.flash.importPreview as ImportRecord[];
+                importPreviewRecords.value = page.flash
+                    .importPreview as ImportRecord[];
             },
             onNetworkError: () => {
-                form.setError(
+                importForm.setError(
                     'file',
                     'Не ўдалося праверыць файл. Паспрабуйце зноў.',
                 );
@@ -74,22 +75,22 @@ function submit() {
         return;
     }
 
-    form.submit(importRecords(props.bookId), {
+    importForm.submit(importRecords(props.bookId), {
         onSuccess: (page) => emit('saved', Number(page.flash.importedRecords)),
         onError: () => {
-            preview.value = null;
+            importPreviewRecords.value = null;
         },
         onNetworkError: () => {
-            uncertain.value = true;
+            importOutcomeUncertain.value = true;
             return false;
         },
     });
 }
 
 function cancel() {
-    if (form.processing) return;
-    form.reset();
-    preview.value = null;
+    if (importForm.processing) return;
+    importForm.reset();
+    importPreviewRecords.value = null;
     emit('cancel');
 }
 </script>
@@ -97,10 +98,10 @@ function cancel() {
 <template>
     <form
         class="flex min-h-0 flex-col gap-4 overflow-hidden"
-        :class="preview ? 'h-[calc(100svh-9rem)]' : undefined"
-        @submit.prevent="submit"
+        :class="importPreviewRecords ? 'h-[calc(100svh-9rem)]' : undefined"
+        @submit.prevent="submitImportStep"
     >
-        <template v-if="!preview">
+        <template v-if="!importPreviewRecords">
             <p class="text-sm text-muted-foreground">
                 Спачатку праверым фармат файла і адсутнасць дублікатаў
                 транскрыпцыі ці перакладу. Пасля праверкі вы зможаце праглядзець
@@ -111,7 +112,7 @@ function cancel() {
                 id="records-json"
                 type="file"
                 accept=".json,application/json"
-                :disabled="form.processing"
+                :disabled="importForm.processing"
                 @change="selectFile"
             />
         </template>
@@ -119,8 +120,9 @@ function cancel() {
             <div class="grid shrink-0 gap-1">
                 <h3 class="font-serif text-xl">Папярэдні прагляд</h3>
                 <p class="text-sm text-muted-foreground" role="status">
-                    {{ form.file?.name }} · Запісаў: {{ preview.length }}.
-                    Дублікатаў не знойдзена. Запісы яшчэ не захаваныя.
+                    {{ importForm.file?.name }} · Запісаў:
+                    {{ importPreviewRecords.length }}. Дублікатаў не знойдзена.
+                    Запісы яшчэ не захаваныя.
                 </p>
             </div>
             <ol
@@ -129,7 +131,7 @@ function cancel() {
                 tabindex="0"
             >
                 <li
-                    v-for="(record, index) in preview"
+                    v-for="(record, index) in importPreviewRecords"
                     :key="index"
                     class="grid gap-3 p-4 text-sm"
                 >
@@ -202,13 +204,13 @@ function cancel() {
                 </li>
             </ol>
         </template>
-        <p v-for="(error, key) in form.errors" :key="key" role="alert">
+        <p v-for="(error, key) in importForm.errors" :key="key" role="alert">
             {{ error }}
         </p>
-        <p v-if="form.progress && form.processing" role="status">
-            Загрузка: {{ form.progress.percentage }}%
+        <p v-if="importForm.progress && importForm.processing" role="status">
+            Загрузка: {{ importForm.progress.percentage }}%
         </p>
-        <p v-if="uncertain" role="alert">
+        <p v-if="importOutcomeUncertain" role="alert">
             Вынік не пацверджаны. Праверце спіс запісаў перад паўторам.
             <a
                 :href="show.url(bookId)"
@@ -219,15 +221,15 @@ function cancel() {
             >. Паўторны імпарт таго ж файла будзе адхілены, калі запісы ўжо
             захаваныя.
         </p>
-        <FormActions :processing="form.processing" @cancel="cancel">
-            <Button :disabled="!form.file || form.processing">
+        <FormActions :processing="importForm.processing" @cancel="cancel">
+            <Button :disabled="!importForm.file || importForm.processing">
                 {{
-                    form.processing
-                        ? preview
+                    importForm.processing
+                        ? importPreviewRecords
                             ? 'Даданне…'
                             : 'Праверка…'
-                        : preview
-                          ? `Дадаць усе запісы (${preview.length})`
+                        : importPreviewRecords
+                          ? `Дадаць усе запісы (${importPreviewRecords.length})`
                           : 'Папярэдні прагляд'
                 }}
             </Button>

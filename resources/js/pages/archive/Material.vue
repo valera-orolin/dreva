@@ -34,7 +34,7 @@ const deletionDisabledReason = computed(() =>
         ? 'Выдаленне немагчыма: у рэвізскай казцы ёсць двары.'
         : undefined,
 );
-function remove() {
+function deleteRevisionMaterial() {
     if (
         deletionDisabledReason.value ||
         deletion.processing ||
@@ -141,7 +141,7 @@ function materialYear(material: RevisionMaterial) {
                 :disabled-reason="deletionDisabledReason"
                 :uncertain="deletionUncertain"
                 :errors="deletion.errors"
-                @confirm="remove"
+                @confirm="deleteRevisionMaterial"
                 >Выдаліць рэвізскую казку</ConfirmDeletion
             >
         </Heading>

@@ -16,27 +16,27 @@ const props = defineProps<{
 }>();
 const searchForm = useForm({ q: props.search });
 const searchFailed = ref(false);
-const loading = ref(false);
-const loadError = ref(false);
-function loadParishes() {
-    loading.value = true;
-    loadError.value = false;
+const loadingParishOptions = ref(false);
+const parishOptionsLoadFailed = ref(false);
+function loadParishOptions() {
+    loadingParishOptions.value = true;
+    parishOptionsLoadFailed.value = false;
     router.reload({
         only: ['parishes'],
         onSuccess: () => {
-            loading.value = false;
+            loadingParishOptions.value = false;
         },
         onNetworkError: () => {
-            loadError.value = true;
+            parishOptionsLoadFailed.value = true;
             return false;
         },
         onHttpException: () => {
-            loadError.value = true;
+            parishOptionsLoadFailed.value = true;
             return false;
         },
     });
 }
-function search() {
+function submitDictionarySearch() {
     searchForm.get(index.url(), {
         preserveState: true,
         onSuccess: () => {
@@ -58,9 +58,9 @@ function search() {
         >
             <EditPanel
                 title="Дадаць прозвішча"
-                :loading="loading"
-                :load-error="loadError"
-                @open="loadParishes"
+                :loading="loadingParishOptions"
+                :load-error="parishOptionsLoadFailed"
+                @open="loadParishOptions"
                 v-slot="{ setProcessing, closeAfterSave }"
                 ><SurnameForm
                     :parishes="parishes"
@@ -68,7 +68,7 @@ function search() {
                     @saved="closeAfterSave"
             /></EditPanel>
         </Heading>
-        <form class="grid gap-2" @submit.prevent="search">
+        <form class="grid gap-2" @submit.prevent="submitDictionarySearch">
             <label for="surname-search"
                 >Пошук па ўсіх асноўных і дадатковых напісаннях</label
             >
@@ -83,7 +83,7 @@ function search() {
                     :processing="searchForm.processing"
                     @reset="
                         searchForm.q = '';
-                        search();
+                        submitDictionarySearch();
                     "
                 />
             </div>

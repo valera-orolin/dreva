@@ -32,34 +32,34 @@ class ImportMetricBookRecords
     ];
 
     public function __construct(
-        private SaveArchiveRecord $save,
-        private ArchiveRecordRepository $repository,
-        private ArchiveRecordValidator $validator,
+        private SaveArchiveRecord $saveArchiveRecord,
+        private ArchiveRecordRepository $archiveRecordRepository,
+        private ArchiveRecordValidator $archiveRecordValidator,
     ) {}
 
     /** @return list<ImportRecord> */
-    public function preview(int $bookId, string $json): array
+    public function previewImportRecords(int $bookId, string $json): array
     {
-        [$records] = $this->readRecords($bookId, $json);
-        $this->ensureNoDuplicates($records);
+        [$records] = $this->validateImportRecordsAndBuildCommands($bookId, $json);
+        $this->rejectDuplicateImportTexts($records);
 
         return $records;
     }
 
     public function handle(int $bookId, string $json): int
     {
-        [$records, $commands] = $this->readRecords($bookId, $json);
+        [$records, $saveCommands] = $this->validateImportRecordsAndBuildCommands($bookId, $json);
 
-        return $this->repository->importIntoBook($bookId, function (MetricBook $book) use ($records, $commands): int {
-            $this->ensureNoDuplicates($records);
+        return $this->archiveRecordRepository->runWithBookImportLocks($bookId, function (MetricBook $book) use ($records, $saveCommands): int {
+            $this->rejectDuplicateImportTexts($records);
 
-            foreach ($commands as $index => $command) {
+            foreach ($saveCommands as $index => $command) {
                 try {
-                    $this->save->inLockedBook($command, $book);
+                    $this->saveArchiveRecord->saveImportedRecordInLockedBook($command, $book);
                 } catch (DuplicateArchiveRecord) {
-                    $this->duplicateRecord($index);
+                    $this->rejectDuplicateImportRecord($index);
                 } catch (ValidationException $exception) {
-                    $this->invalidRecord($index, $exception->validator->errors()->first());
+                    $this->rejectInvalidImportRecord($index, $exception->validator->errors()->first());
                 }
             }
 
@@ -68,7 +68,7 @@ class ImportMetricBookRecords
     }
 
     /** @return array{list<ImportRecord>, list<ArchiveRecordSaveCommand>} */
-    private function readRecords(int $bookId, string $json): array
+    private function validateImportRecordsAndBuildCommands(int $bookId, string $json): array
     {
         try {
             $decoded = json_decode($json, flags: JSON_THROW_ON_ERROR);
@@ -81,18 +81,18 @@ class ImportMetricBookRecords
 
         foreach ($decoded as $index => $record) {
             if (! $record instanceof stdClass || ! isset($record->dates) || ! is_array($record->dates)) {
-                $this->invalidRecord($index, 'Патрэбны аб’ект запісу з масівам dates.');
+                $this->rejectInvalidImportRecord($index, 'Патрэбны аб’ект запісу з масівам dates.');
             }
             foreach ($record->dates as $date) {
                 if (! $date instanceof stdClass) {
-                    $this->invalidRecord($index, 'Кожная дата павінна быць аб’ектам з палямі type і date.');
+                    $this->rejectInvalidImportRecord($index, 'Кожная дата павінна быць аб’ектам з палямі type і date.');
                 }
             }
         }
 
         unset($decoded);
         $records = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
-        $commands = [];
+        $saveCommands = [];
         foreach ($records as $index => $record) {
             $allowedDates = match ($record['type'] ?? null) {
                 'birth' => ['birth', 'baptism', 'record'],
@@ -100,7 +100,7 @@ class ImportMetricBookRecords
                 'death' => ['death', 'burial', 'record'],
                 default => [],
             };
-            $validator = Validator::make(['record' => $record], [
+            $importRowValidator = Validator::make(['record' => $record], [
                 'record' => ['required', 'array:type,transcription,translation,dates,source'],
                 'record.type' => ['required', Rule::in(array_keys(self::RECORD_KINDS))],
                 'record.dates' => ['present', 'array', 'list'],
@@ -115,12 +115,12 @@ class ImportMetricBookRecords
                 'in' => 'Недапушчальны тып у полі :attribute.',
                 'regex' => 'Поле :attribute павінна быць сапраўднай датай YYYY-MM-DD.',
             ]);
-            if ($validator->fails()) {
-                $this->invalidRecord($index, $validator->errors()->first());
+            if ($importRowValidator->fails()) {
+                $this->rejectInvalidImportRecord($index, $importRowValidator->errors()->first());
             }
 
             try {
-                $commands[] = $this->validator->command([
+                $saveCommands[] = $this->archiveRecordValidator->validateAndBuildSaveCommand([
                     'metric_book_id' => $bookId,
                     'record_kind' => self::RECORD_KINDS[$record['type']],
                     'texts' => [
@@ -137,19 +137,19 @@ class ImportMetricBookRecords
                     }, $record['dates']),
                 ], import: true);
             } catch (ValidationException $exception) {
-                $this->invalidRecord($index, $exception->validator->errors()->first());
+                $this->rejectInvalidImportRecord($index, $exception->validator->errors()->first());
             }
         }
 
-        return [$records, $commands];
+        return [$records, $saveCommands];
     }
 
     /** @param list<array{transcription: string, translation: string}> $records */
-    private function ensureNoDuplicates(array $records): void
+    private function rejectDuplicateImportTexts(array $records): void
     {
         $texts = array_unique(array_merge(array_column($records, 'transcription'), array_column($records, 'translation')));
         $existingTexts = [];
-        foreach ($this->repository->existingTexts($texts) as $text) {
+        foreach ($this->archiveRecordRepository->iterateTextsFromMatchingRecords($texts) as $text) {
             $existingTexts[hash('sha256', $text)] = true;
         }
 
@@ -157,19 +157,19 @@ class ImportMetricBookRecords
             $transcription = hash('sha256', $record['transcription']);
             $translation = hash('sha256', $record['translation']);
             if (isset($existingTexts[$transcription]) || isset($existingTexts[$translation])) {
-                $this->duplicateRecord($index);
+                $this->rejectDuplicateImportRecord($index);
             }
             $existingTexts[$transcription] = true;
             $existingTexts[$translation] = true;
         }
     }
 
-    private function duplicateRecord(int $index): never
+    private function rejectDuplicateImportRecord(int $index): never
     {
-        $this->invalidRecord($index, 'Транскрыпцыя ці пераклад ужо існуе (у архіве або раней у гэтым файле).');
+        $this->rejectInvalidImportRecord($index, 'Транскрыпцыя ці пераклад ужо існуе (у архіве або раней у гэтым файле).');
     }
 
-    private function invalidRecord(int $index, string $message): never
+    private function rejectInvalidImportRecord(int $index, string $message): never
     {
         throw ValidationException::withMessages(['file' => 'Запіс №'.($index + 1).': '.$message.' Нічога не імпартавана.']);
     }

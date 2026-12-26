@@ -20,29 +20,29 @@ use Throwable;
 
 class HouseholdController extends Controller
 {
-    public function show(int $material, int $record, ReadArchiveRecord $read): Response
+    public function show(int $materialId, int $recordId, ReadArchiveRecord $readArchiveRecord): Response
     {
-        $details = $read->inMaterial($material, $record);
-        $settlement = $details['material']->settlement;
+        $householdDetails = $readArchiveRecord->loadHouseholdInMaterial($materialId, $recordId);
+        $settlement = $householdDetails['material']->settlement;
 
         return Inertia::render('archive/Record', [
             'parish' => $settlement->parish,
             'settlement' => $settlement,
-            ...$details,
-            'materials' => Inertia::optional($read->materials(...)),
+            ...$householdDetails,
+            'materials' => Inertia::optional($readArchiveRecord->listRevisionMaterialOptions(...)),
         ]);
     }
 
-    public function store(SaveHouseholdRequest $request, RevisionMaterial $material, SaveArchiveRecord $save): RedirectResponse
+    public function store(SaveHouseholdRequest $request, RevisionMaterial $material, SaveArchiveRecord $saveArchiveRecord): RedirectResponse
     {
         try {
-            $record = $save->inMaterial($request->command(), $material->id);
+            $record = $saveArchiveRecord->saveHouseholdInMaterial($request->buildSaveCommand(), $material->id);
         } catch (DuplicateArchiveRecord $duplicate) {
             throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
-            $this->failed($exception);
+            $this->reportMutationFailure($exception);
         }
 
         if ($request->boolean('save_and_continue')) {
@@ -56,16 +56,16 @@ class HouseholdController extends Controller
         return to_route('archive.households.show', ['material' => $record->revision_material_id, 'record' => $record]);
     }
 
-    public function update(SaveHouseholdRequest $request, RevisionMaterial $material, int $record, SaveArchiveRecord $save): RedirectResponse
+    public function update(SaveHouseholdRequest $request, RevisionMaterial $material, int $recordId, SaveArchiveRecord $saveArchiveRecord): RedirectResponse
     {
         try {
-            $savedRecord = $save->inMaterial($request->command(), $material->id, $record);
+            $savedRecord = $saveArchiveRecord->saveHouseholdInMaterial($request->buildSaveCommand(), $material->id, $recordId);
         } catch (DuplicateArchiveRecord $duplicate) {
             throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
-            $this->failed($exception);
+            $this->reportMutationFailure($exception);
         }
 
         $previousUrl = $request->headers->get('referer', '');
@@ -76,20 +76,20 @@ class HouseholdController extends Controller
         return to_route('archive.households.show', ['material' => $savedRecord->revision_material_id, 'record' => $savedRecord]);
     }
 
-    public function destroy(DeleteArchiveRecordRequest $request, RevisionMaterial $material, int $record, DeleteArchiveRecord $delete): RedirectResponse
+    public function destroy(DeleteArchiveRecordRequest $request, RevisionMaterial $material, int $recordId, DeleteArchiveRecord $deleteArchiveRecord): RedirectResponse
     {
         try {
-            $delete->handle($record, materialId: $material->id);
+            $deleteArchiveRecord->handle($recordId, materialId: $material->id);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
-            $this->failed($exception);
+            $this->reportMutationFailure($exception);
         }
 
         return to_route('archive.materials.show', $material);
     }
 
-    private function failed(Throwable $exception): never
+    private function reportMutationFailure(Throwable $exception): never
     {
         report($exception);
         throw ValidationException::withMessages(['general' => 'Змена не захавана. Увод застаўся ў форме; паспрабуйце зноў.']);

@@ -19,40 +19,40 @@ use Throwable;
 class ManageRevisionMaterial
 {
     public function __construct(
-        private RevisionMaterialRepository $materials,
-        private SettlementRepository $settlements,
+        private RevisionMaterialRepository $revisionMaterialRepository,
+        private SettlementRepository $settlementRepository,
         private DatabaseTransaction $transaction,
     ) {}
 
-    public function settlement(int $settlementId): Settlement
+    public function loadSettlementWithParish(int $settlementId): Settlement
     {
-        return $this->settlements->withParish($settlementId);
+        return $this->settlementRepository->withParish($settlementId);
     }
 
     /** @return array{materials: LengthAwarePaginator<int, RevisionMaterial>, households: LengthAwarePaginator<int, ArchiveRecord>|null} */
-    public function inSettlement(int $settlementId, string $search, string $householdSearch): array
+    public function searchMaterialsWithOptionalHouseholdResults(int $settlementId, string $search, string $householdSearch): array
     {
         return [
-            'materials' => $this->materials->inSettlement($settlementId, $search),
-            'households' => $householdSearch === '' ? null : $this->materials->searchSettlementRecords($settlementId, $householdSearch),
+            'materials' => $this->revisionMaterialRepository->paginateSettlementMaterials($settlementId, $search),
+            'households' => $householdSearch === '' ? null : $this->revisionMaterialRepository->paginateSettlementHouseholds($settlementId, $householdSearch),
         ];
     }
 
-    public function show(int $materialId): RevisionMaterial
+    public function loadMaterialDetails(int $materialId): RevisionMaterial
     {
-        return $this->materials->details($materialId);
+        return $this->revisionMaterialRepository->findWithSettlementAndRecordCount($materialId);
     }
 
     /** @return LengthAwarePaginator<int, ArchiveRecord> */
-    public function households(int $materialId, string $search): LengthAwarePaginator
+    public function searchMaterialHouseholds(int $materialId, string $search): LengthAwarePaginator
     {
-        return $this->materials->records($materialId, $search);
+        return $this->revisionMaterialRepository->paginateMaterialHouseholds($materialId, $search);
     }
 
     /** @return Collection<int, RevisionMaterial> */
-    public function options(): Collection
+    public function listRevisionMaterialOptions(): Collection
     {
-        return $this->materials->options();
+        return $this->revisionMaterialRepository->options();
     }
 
     /** @param array{year?: int|string|null} $data */
@@ -61,7 +61,7 @@ class ManageRevisionMaterial
         abort_unless($requestedSettlementId === null || $requestedSettlementId === $settlementId, 404);
 
         try {
-            return $this->transaction->run(fn () => $this->materials->create([...$data, 'settlement_id' => $settlementId]));
+            return $this->transaction->run(fn () => $this->revisionMaterialRepository->create([...$data, 'settlement_id' => $settlementId]));
         } catch (Throwable $exception) {
             $this->handleFailure($exception, isset($data['year']));
         }
@@ -72,12 +72,12 @@ class ManageRevisionMaterial
     {
         try {
             $this->transaction->run(function () use ($materialId, $requestedSettlementId, $data): void {
-                $material = $this->materials->find($materialId, lock: true);
+                $material = $this->revisionMaterialRepository->find($materialId, lock: true);
                 if ($requestedSettlementId !== null && $requestedSettlementId !== $material->settlement_id) {
                     throw ValidationException::withMessages(['settlement_id' => 'Рэвізская казка застаецца ў выбраным населеным пункце. Перанясіце двор у іншую казку, калі патрэбна іншае групаванне.']);
                 }
                 $material->fill($data);
-                $this->materials->save($material);
+                $this->revisionMaterialRepository->save($material);
             });
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
@@ -88,12 +88,12 @@ class ManageRevisionMaterial
 
     public function delete(int $materialId): int
     {
-        $material = $this->materials->find($materialId);
-        if ($this->materials->hasRecords($material)) {
+        $material = $this->revisionMaterialRepository->find($materialId);
+        if ($this->revisionMaterialRepository->hasRecordsIncludingDeleted($material)) {
             throw ValidationException::withMessages(['general' => 'У рэвізскай казцы ёсць двары. Яе нельга выдаліць.']);
         }
         try {
-            $this->materials->delete($materialId);
+            $this->revisionMaterialRepository->delete($materialId);
         } catch (ArchiveSourceInUse) {
             throw ValidationException::withMessages(['general' => 'У казцы ўжо ёсць двары. Выдаленне адхілена.']);
         }

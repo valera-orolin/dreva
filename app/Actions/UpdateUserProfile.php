@@ -7,7 +7,7 @@ use App\Repositories\UserRepository;
 
 class UpdateUserProfile
 {
-    public function __construct(private UserRepository $users) {}
+    public function __construct(private UserRepository $userRepository) {}
 
     /** @param array{name: string, email: string} $data */
     public function handle(User $user, array $data): void
@@ -16,6 +16,6 @@ class UpdateUserProfile
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }
-        $this->users->save($user);
+        $this->userRepository->save($user);
     }
 }
