@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class SaveArchiveRecord
 {
@@ -127,10 +128,10 @@ class SaveArchiveRecord
     {
         $duplicate = $this->records->firstDuplicate($texts, $recordId);
         if ($duplicate !== null) {
-            $url = $duplicate->metric_book_id !== null
-                ? route('archive.records.show', ['book' => $duplicate->metric_book_id, 'record' => $duplicate->id])
-                : route('archive.households.show', ['material' => $duplicate->revision_material_id, 'record' => $duplicate->id]);
-            throw ValidationException::withMessages(['duplicate' => $url]);
+            $sourceId = $duplicate->metric_book_id ?? $duplicate->revision_material_id
+                ?? throw new LogicException('A saved archive record must have a source.');
+
+            throw new DuplicateArchiveRecord($duplicate->id, $sourceId, RecordKind::from($duplicate->record_kind));
         }
     }
 

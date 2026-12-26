@@ -64,6 +64,8 @@ class ImportMetricBookRecords
                             return ['event' => self::DATE_EVENTS[$date['type']], 'year' => $year, 'month' => $month, 'day' => $day];
                         }, $record['dates']),
                     ]);
+                } catch (DuplicateArchiveRecord) {
+                    $this->duplicateRecord($index);
                 } catch (ValidationException $exception) {
                     $this->invalidRecord($index, $exception->validator->errors()->first());
                 }
@@ -144,11 +146,16 @@ class ImportMetricBookRecords
             $transcription = hash('sha256', $record['transcription']);
             $translation = hash('sha256', $record['translation']);
             if (isset($existingTexts[$transcription]) || isset($existingTexts[$translation])) {
-                $this->invalidRecord($index, 'Транскрыпцыя ці пераклад ужо існуе (у архіве або раней у гэтым файле).');
+                $this->duplicateRecord($index);
             }
             $existingTexts[$transcription] = true;
             $existingTexts[$translation] = true;
         }
+    }
+
+    private function duplicateRecord(int $index): never
+    {
+        $this->invalidRecord($index, 'Транскрыпцыя ці пераклад ужо існуе (у архіве або раней у гэтым файле).');
     }
 
     private function invalidRecord(int $index, string $message): never

@@ -197,15 +197,19 @@ test('moving a household across settlements preserves its identity and exposes t
 test('exact duplicates warn across metric acts and households and allow an explicit override', function () {
     $text = 'Дакладна аднолькавы тэкст двара і акта';
     $book = MetricBook::factory()->create();
-    ArchiveRecord::factory()->create(['metric_book_id' => $book->id, 'record_kind' => 'Marriage', 'texts' => ['transcription' => $text]]);
+    $record = ArchiveRecord::factory()->create(['metric_book_id' => $book->id, 'record_kind' => 'Marriage', 'texts' => ['transcription' => $text]]);
     $material = RevisionMaterial::factory()->create();
     $this->actingAs(User::factory()->create());
 
     $payload = householdPayload($material, ['texts' => ['transcription' => $text], 'citation' => null]);
-    $this->post(route('archive.households.store', $material), $payload)->assertSessionHasErrors('duplicate');
+    $this->post(route('archive.households.store', $material), $payload)
+        ->assertSessionHasErrors(['duplicate' => route('archive.records.show', [$book, $record])]);
     $this->post(route('archive.households.store', $material), [...$payload, 'confirm_duplicate' => true])->assertSessionHasNoErrors();
     $household = ArchiveRecord::query()->where('record_kind', 'RevisionHousehold')->sole();
     expect($household->texts)->toBe(['transcription' => $text]);
+    $this->patch(route('archive.households.update', [$material, $household]), [...$payload, 'note' => 'Не захаваць'])
+        ->assertSessionHasErrors(['duplicate' => route('archive.records.show', [$book, $record])]);
+    expect($household->fresh()->note)->toBeNull();
 
     $secondBook = MetricBook::factory()->create();
     $householdOnlyText = 'Тэкст, які існуе толькі ў рэвізскім двары';
@@ -217,9 +221,9 @@ test('exact duplicates warn across metric acts and households and allow an expli
         'texts' => ['translation' => $householdOnlyText],
         'dates' => [],
     ];
+    $existingHousehold = $secondMaterial->records()->sole();
     $this->post(route('archive.records.store', $secondBook), $metric)
-        ->assertSessionHasErrors('duplicate');
-    expect(session('errors')->get('duplicate')[0])->toContain('/households/');
+        ->assertSessionHasErrors(['duplicate' => route('archive.households.show', [$secondMaterial, $existingHousehold])]);
 });
 
 test('confirmed deletion removes a household from storage and leaves its material intact', function () {

@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\DuplicateArchiveRecord;
+use App\Enums\RecordKind;
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use App\Models\User;
@@ -149,6 +151,28 @@ test('a storage failure after an earlier insert rolls the entire import back', f
     }
 
     $this->assertDatabaseCount('archive_records', 0);
+});
+
+test('a duplicate conflict during saving reports its import row and rolls back earlier inserts', function () {
+    $book = MetricBook::factory()->create();
+    $existing = ArchiveRecord::factory()->create();
+    $this->actingAs(User::factory()->create());
+    $event = 'eloquent.creating: '.ArchiveRecord::class;
+    app('events')->listen($event, function (ArchiveRecord $record) use ($existing): void {
+        if ($record->texts['translation'] === 'Беларускі пераклад 2') {
+            throw new DuplicateArchiveRecord($existing->id, $existing->metric_book_id, RecordKind::BirthBaptism);
+        }
+    });
+
+    try {
+        $this->post(route('archive.books.import', $book), ['file' => metricJsonUpload([metricJsonRecord(), metricJsonRecord('2')])])
+            ->assertSessionHasErrors(['file' => 'Запіс №2: Транскрыпцыя ці пераклад ужо існуе (у архіве або раней у гэтым файле). Нічога не імпартавана.']);
+    } finally {
+        app('events')->forget($event);
+    }
+
+    $this->assertDatabaseCount('archive_records', 1);
+    $this->assertModelExists($existing);
 });
 
 test('import requires a file and rejects oversized and non-json uploads', function (string $kind) {

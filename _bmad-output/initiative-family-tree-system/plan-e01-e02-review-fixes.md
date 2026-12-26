@@ -28,7 +28,7 @@
 
 [SaveSurname.php](../../app/Actions/SaveSurname.php#L41-L45) · [ManageMetricBook.php](../../app/Actions/ManageMetricBook.php) · [ManageRevisionMaterial.php](../../app/Actions/ManageRevisionMaterial.php) · [План слаёў](plan-dashboard-routes-repositories.md#L27-L29)
 
-### 4. Перадаваць з action тыпізаваныя звесткі пра дубль
+### 4. Перадаваць з action тыпізаваныя звесткі пра дубль (выканана)
 
 `SaveArchiveRecord` кладзе URL у памылку `duplicate`. Імпарт правярае наяўнасць гэтага ключа і падстаўляе сваё паведамленне. Так фармат вэб-памылкі становіцца часткай кантракту агульнага сцэнарыя захавання.
 

@@ -1,10 +1,13 @@
 <?php
 
+use App\Actions\DuplicateArchiveRecord;
 use App\Actions\ReadArchiveRecordInput;
 use App\Actions\SaveArchiveRecord;
+use App\Enums\RecordKind;
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
 use App\Models\Parish;
+use App\Models\RevisionMaterial;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +88,32 @@ test('partial dates retain unknown components and entirely unknown dates are omi
     expect($record->fresh()->texts)->toBe(['transcription' => $text]);
     expect($record->fresh()->dates)->toEqual(array_slice($dates, 0, 2));
 });
+
+test('a direct save reports the duplicate record and its source', function (string $model, string $sourceKey, RecordKind $kind) {
+    $source = $model::factory()->create();
+    $duplicate = ArchiveRecord::factory()->create([
+        'metric_book_id' => null,
+        $sourceKey => $source->id,
+        'record_kind' => $kind->value,
+        'texts' => ['transcription' => 'Паўторны тэкст'],
+    ]);
+    $book = MetricBook::factory()->create();
+
+    expect(fn () => app(SaveArchiveRecord::class)->inBook([
+        'metric_book_id' => $book->id,
+        'record_kind' => 'Marriage',
+        'texts' => ['translation' => 'Паўторны тэкст'],
+    ], $book->id))->toThrow(function (DuplicateArchiveRecord $exception) use ($duplicate, $source, $kind): void {
+        expect($exception->recordId)->toBe($duplicate->id);
+        expect($exception->sourceId)->toBe($source->id);
+        expect($exception->recordKind)->toBe($kind);
+    });
+
+    $this->assertDatabaseCount('archive_records', 1);
+})->with([
+    'metric act' => [MetricBook::class, 'metric_book_id', RecordKind::Marriage],
+    'revision household' => [RevisionMaterial::class, 'revision_material_id', RecordKind::RevisionHousehold],
+]);
 
 test('storage rejects invalid top level JSON shapes atomically', function (string $column, string $value) {
     $record = ArchiveRecord::factory()->create();

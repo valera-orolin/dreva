@@ -155,6 +155,10 @@ test('exact duplicates across variants and parishes warn with an existing link a
     expect(session('errors')->get('duplicate')[0])->toBe(route('archive.records.show', [$book, $record]));
     $this->assertDatabaseCount('archive_records', 1);
     $this->post(route('archive.records.store', $other), [...$payload, 'confirm_duplicate' => true])->assertSessionHasNoErrors();
+    $copy = $other->records()->sole();
+    $this->patch(route('archive.records.update', [$other, $copy]), [...$payload, 'note' => 'Не захаваць'])
+        ->assertSessionHasErrors(['duplicate' => route('archive.records.show', [$book, $record])]);
+    expect($copy->fresh()->note)->toBeNull();
     $this->assertDatabaseCount('archive_records', 2);
     $this->post(route('archive.records.store', $other), [...$payload, 'record_kind' => null, 'confirm_duplicate' => true])->assertSessionHasErrors('record_kind');
     $this->assertDatabaseCount('archive_records', 2);

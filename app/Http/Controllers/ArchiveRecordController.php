@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\DeleteArchiveRecord;
+use App\Actions\DuplicateArchiveRecord;
 use App\Actions\ReadArchiveRecord;
 use App\Actions\SaveArchiveRecord;
+use App\Http\ArchiveRecordDuplicateValidation;
 use App\Http\Requests\DeleteArchiveRecordRequest;
 use App\Http\Requests\SaveArchiveRecordRequest;
 use App\Models\MetricBook;
@@ -30,6 +32,8 @@ class ArchiveRecordController extends Controller
     {
         try {
             $record = $save->inBook($request->validated(), $book->id);
+        } catch (DuplicateArchiveRecord $duplicate) {
+            throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -51,6 +55,8 @@ class ArchiveRecordController extends Controller
     {
         try {
             $savedRecord = $save->inBook($request->validated(), $book->id, $record);
+        } catch (DuplicateArchiveRecord $duplicate) {
+            throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {

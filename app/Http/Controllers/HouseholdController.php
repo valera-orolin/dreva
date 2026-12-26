@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\DeleteArchiveRecord;
+use App\Actions\DuplicateArchiveRecord;
 use App\Actions\ReadArchiveRecord;
 use App\Actions\SaveArchiveRecord;
+use App\Http\ArchiveRecordDuplicateValidation;
 use App\Http\Requests\DeleteArchiveRecordRequest;
 use App\Http\Requests\SaveHouseholdRequest;
 use App\Models\RevisionMaterial;
@@ -35,6 +37,8 @@ class HouseholdController extends Controller
     {
         try {
             $record = $save->inMaterial($request->validated(), $material->id);
+        } catch (DuplicateArchiveRecord $duplicate) {
+            throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -56,6 +60,8 @@ class HouseholdController extends Controller
     {
         try {
             $savedRecord = $save->inMaterial($request->validated(), $material->id, $record);
+        } catch (DuplicateArchiveRecord $duplicate) {
+            throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
