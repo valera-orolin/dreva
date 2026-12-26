@@ -2,31 +2,15 @@
 
 namespace App\Http\Requests;
 
-use App\Concerns\ArchiveRecordValidationRules;
-use App\Enums\RecordKind;
-use App\Repositories\RevisionMaterialRepository;
-use App\Rules\RepositoryExists;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
+use App\Models\RevisionMaterial;
 
-class SaveHouseholdRequest extends ArchiveRecordMutationRequest
+class SaveHouseholdRequest extends SaveArchiveRecordRequest
 {
-    use ArchiveRecordValidationRules;
-
-    /** @return array<string, array<mixed>> */
-    public function rules(RevisionMaterialRepository $repository): array
+    protected function defaultMaterialId(): int
     {
-        return [
-            'save_and_continue' => ['sometimes', 'boolean'],
-            'revision_material_id' => ['bail', 'sometimes', 'nullable', 'integer', new RepositoryExists($repository->exists(...))],
-            'record_kind' => ['sometimes', 'nullable', Rule::in([RecordKind::RevisionHousehold->value])],
-            ...$this->archiveRecordRules(true),
-        ];
-    }
+        /** @var RevisionMaterial $material */
+        $material = $this->route('material');
 
-    /** @return array<callable(Validator): void> */
-    public function after(): array
-    {
-        return [fn (Validator $validator) => $this->validateArchiveRecordFields($validator)];
+        return $material->id;
     }
 }

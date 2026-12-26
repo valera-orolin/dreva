@@ -2,7 +2,6 @@
 
 namespace App\Actions;
 
-use App\Concerns\ArchiveRecordValidationRules;
 use App\Enums\RecordKind;
 use App\Models\ArchiveRecord;
 use App\Models\MetricBook;
@@ -11,116 +10,111 @@ use App\Repositories\ArchiveRecordRepository;
 use App\Repositories\DatabaseTransaction;
 use App\Repositories\MetricBookRepository;
 use App\Repositories\RevisionMaterialRepository;
+use App\Rules\ArchiveRecordValidator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class SaveArchiveRecord
 {
-    use ArchiveRecordValidationRules;
-
     public function __construct(
         private ArchiveRecordRepository $records,
         private MetricBookRepository $books,
         private RevisionMaterialRepository $materials,
         private DatabaseTransaction $transaction,
+        private ArchiveRecordValidator $validator,
     ) {}
 
-    /** @param array<string, mixed> $data */
-    public function inBook(array $data, int $bookId, ?int $recordId = null): ArchiveRecord
+    /** @param ArchiveRecordSaveCommand|array<string, mixed> $command */
+    public function inBook(ArchiveRecordSaveCommand|array $command, int $bookId, ?int $recordId = null): ArchiveRecord
     {
-        if ($recordId === null && (int) $data['metric_book_id'] !== $bookId) {
-            throw (new ModelNotFoundException)->setModel(MetricBook::class, [$bookId]);
-        }
-
-        return $this->handle($data, $recordId, bookId: $bookId);
+        return $this->handle(is_array($command) ? $this->validator->command($command, household: false) : $command, $recordId, bookId: $bookId);
     }
 
-    /** @param array<string, mixed> $data */
-    public function inMaterial(array $data, int $materialId, ?int $recordId = null): ArchiveRecord
+    /** @param ArchiveRecordSaveCommand|array<string, mixed> $command */
+    public function inMaterial(ArchiveRecordSaveCommand|array $command, int $materialId, ?int $recordId = null): ArchiveRecord
     {
-        $targetId = (int) ($data['revision_material_id'] ?? $materialId);
-        if ($recordId === null && $targetId !== $materialId) {
-            throw (new ModelNotFoundException)->setModel(RevisionMaterial::class, [$materialId]);
+        if (is_array($command)) {
+            $command = $this->validator->command([...$command, 'record_kind' => RecordKind::RevisionHousehold->value], household: true, defaultMaterialId: $materialId);
         }
 
-        return $this->handle([
-            ...$data, 'revision_material_id' => $targetId, 'record_kind' => RecordKind::RevisionHousehold->value,
-        ], $recordId, materialId: $materialId);
+        return $this->handle($command, $recordId, materialId: $materialId);
     }
 
-    /** @param array<string, mixed> $data */
-    public function handle(array $data, ?int $recordId = null, ?int $bookId = null, ?int $materialId = null): ArchiveRecord
+    /** @param ArchiveRecordSaveCommand|array<string, mixed> $command */
+    public function handle(ArchiveRecordSaveCommand|array $command, ?int $recordId = null, ?int $bookId = null, ?int $materialId = null): ArchiveRecord
     {
-        $validator = Validator::make($data, [
-            ...$this->archiveRecordRules(($data['record_kind'] ?? null) === RecordKind::RevisionHousehold->value),
-            'metric_book_id' => ['nullable', 'integer', 'min:1'],
-            'revision_material_id' => ['nullable', 'integer', 'min:1'],
-            'record_kind' => ['required', Rule::enum(RecordKind::class)],
-        ]);
-        $validator->after(fn ($validator) => $this->validateArchiveRecordFields($validator));
-        $validator->validate();
+        if (is_array($command)) {
+            $command = $this->validator->command($command);
+        }
 
-        return $this->transaction->run(function () use ($data, $recordId, $bookId, $materialId): ArchiveRecord {
-            $current = $recordId === null ? new ArchiveRecord : $this->records->find($recordId, lock: true);
-            if ($recordId !== null) {
+        return $this->transaction->run(function () use ($command, $recordId, $bookId, $materialId): ArchiveRecord {
+            $current = $recordId === null ? null : $this->records->find($recordId, lock: true);
+            if ($current !== null) {
                 ReadArchiveRecord::ensureSource($current, $bookId, $materialId);
             }
 
-            [$metricBookId, $revisionMaterialId, $recordKind] = $this->validateSource($data, $recordId === null ? null : $current);
+            $this->validateSource($command, $current, $bookId, $materialId);
 
-            $texts = array_filter(array_intersect_key($data['texts'] ?? [], ['transcription' => true, 'translation' => true]), fn ($value) => is_string($value) && preg_match('/\S/u', $value) === 1);
-            if (! ($data['confirm_duplicate'] ?? false)) {
-                $this->ensureNoDuplicate($texts, $recordId);
-            }
-
-            $current->fill(collect($data)->only(['record_kind', 'note'])->all());
-            $current->metric_book_id = $metricBookId;
-            $current->revision_material_id = $revisionMaterialId;
-            $this->fillRecordContent($current, $data, $texts, $recordKind, $recordId === null);
-            $this->records->save($current);
-
-            return $current;
+            return $this->persist($command, $current);
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{positive-int|null, positive-int|null, RecordKind}
-     */
-    private function validateSource(array $data, ?ArchiveRecord $current): array
+    /** Save an import row while the import transaction holds the lock on its book. */
+    public function inLockedBook(ArchiveRecordSaveCommand $command, MetricBook $book): ArchiveRecord
     {
-        $metricBookId = isset($data['metric_book_id']) ? (int) $data['metric_book_id'] : null;
-        $revisionMaterialId = isset($data['revision_material_id']) ? (int) $data['revision_material_id'] : null;
-        if (($metricBookId !== null && $metricBookId < 1) || ($revisionMaterialId !== null && $revisionMaterialId < 1)) {
-            throw ValidationException::withMessages(['record_kind' => 'Крыніца запісу павінна мець дадатны ідэнтыфікатар.']);
-        }
-        $recordKind = RecordKind::tryFrom((string) ($data['record_kind'] ?? ''));
-        if ($recordKind === null || (($metricBookId === null) === ($revisionMaterialId === null))) {
-            throw ValidationException::withMessages(['record_kind' => 'Запіс павінен мець роўна адну крыніцу і вядомы тып.']);
-        }
-        if ($metricBookId !== null) {
-            if (! in_array($recordKind, [RecordKind::BirthBaptism, RecordKind::Marriage, RecordKind::DeathBurial], true)) {
-                throw ValidationException::withMessages(['record_kind' => 'Метрычны акт павінен мець метрычны тып.']);
-            }
-            if (! $this->books->exists($metricBookId)) {
-                throw ValidationException::withMessages(['metric_book_id' => 'Выбраная кніга не існуе.']);
-            }
-        } else {
-            if ($recordKind !== RecordKind::RevisionHousehold) {
-                throw ValidationException::withMessages(['record_kind' => 'Рэвізскі запіс павінен быць дваром.']);
-            }
-            if (! $this->materials->exists($revisionMaterialId)) {
-                throw ValidationException::withMessages(['revision_material_id' => 'Выбраная рэвізская казка не існуе.']);
-            }
-        }
-        if ($current !== null && ($current->metric_book_id !== null) !== ($metricBookId !== null)) {
-            throw ValidationException::withMessages(['record_kind' => 'Запіс не можа змяніць тып крыніцы.']);
+        if ($command->kind === RecordKind::RevisionHousehold || $command->sourceId !== $book->id) {
+            throw new LogicException('An imported record must belong to the locked book.');
         }
 
-        return [$metricBookId, $revisionMaterialId, $recordKind];
+        return $this->persist($command);
+    }
+
+    private function validateSource(ArchiveRecordSaveCommand $command, ?ArchiveRecord $current, ?int $bookId, ?int $materialId): void
+    {
+        $household = $command->kind === RecordKind::RevisionHousehold;
+        if ($household && ! $this->materials->exists($command->sourceId)) {
+            throw ValidationException::withMessages(['revision_material_id' => 'Выбраная рэвізская казка не існуе.']);
+        }
+        if (! $household && ! $this->books->exists($command->sourceId)) {
+            throw ValidationException::withMessages(['metric_book_id' => 'Выбраная кніга не існуе.']);
+        }
+        if ($current === null && $bookId !== null && ($household || $command->sourceId !== $bookId)) {
+            throw (new ModelNotFoundException)->setModel(MetricBook::class, [$bookId]);
+        }
+        if ($current === null && $materialId !== null && (! $household || $command->sourceId !== $materialId)) {
+            throw (new ModelNotFoundException)->setModel(RevisionMaterial::class, [$materialId]);
+        }
+        if ($current !== null && ($current->revision_material_id !== null) !== $household) {
+            throw ValidationException::withMessages(['record_kind' => 'Запіс не можа змяніць тып крыніцы.']);
+        }
+    }
+
+    private function persist(ArchiveRecordSaveCommand $command, ?ArchiveRecord $current = null): ArchiveRecord
+    {
+        if (! $command->confirmDuplicate) {
+            $this->ensureNoDuplicate($command->texts, $current?->id);
+        }
+
+        $creating = $current === null;
+        $current ??= new ArchiveRecord;
+        $household = $command->kind === RecordKind::RevisionHousehold;
+        /** @var positive-int $sourceId */
+        $sourceId = $command->sourceId;
+        $current->record_kind = $command->kind->value;
+        $current->metric_book_id = $household ? null : $sourceId;
+        $current->revision_material_id = $household ? $sourceId : null;
+        $current->texts = $command->texts;
+        $current->fill($command->metadata);
+        if ($household || $creating || $command->dates !== null) {
+            $current->dates = $command->dates ?? [];
+        }
+        if (! $household) {
+            $current->household_number = null;
+        }
+        $this->records->save($current);
+
+        return $current;
     }
 
     /** @param array{transcription?: string, translation?: string} $texts */
@@ -132,36 +126,6 @@ class SaveArchiveRecord
                 ?? throw new LogicException('A saved archive record must have a source.');
 
             throw new DuplicateArchiveRecord($duplicate->id, $sourceId, RecordKind::from($duplicate->record_kind));
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @param  array{transcription?: string, translation?: string}  $texts
-     */
-    private function fillRecordContent(ArchiveRecord $current, array $data, array $texts, RecordKind $recordKind, bool $creating): void
-    {
-        if ($recordKind === RecordKind::RevisionHousehold) {
-            $current->dates = [];
-            if ($creating || array_key_exists('household_number', $data)) {
-                $current->household_number = isset($data['household_number']) && preg_match('/\S/u', $data['household_number']) === 1 ? $data['household_number'] : null;
-            }
-        } else {
-            $current->household_number = null;
-        }
-        if ($recordKind !== RecordKind::RevisionHousehold && ($creating || array_key_exists('dates', $data))) {
-            /** @var list<array{event: string, year: int|string|null, month: int|string|null, day: int|string|null}> $dates */
-            $dates = $data['dates'] ?? [];
-            $current->dates = array_map(fn (array $date): array => [
-                'event' => $date['event'],
-                'year' => isset($date['year']) ? (int) $date['year'] : null,
-                'month' => isset($date['month']) ? (int) $date['month'] : null,
-                'day' => isset($date['day']) ? (int) $date['day'] : null,
-            ], array_values(array_filter($dates, fn (array $date): bool => isset($date['year']) || isset($date['month']) || isset($date['day']))));
-        }
-        $current->texts = $texts;
-        if ($creating || array_key_exists('citation', $data)) {
-            $current->citation = isset($data['citation']) && preg_match('/\S/u', $data['citation']) === 1 ? $data['citation'] : null;
         }
     }
 }

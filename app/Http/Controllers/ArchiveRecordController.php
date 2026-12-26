@@ -31,7 +31,7 @@ class ArchiveRecordController extends Controller
     public function store(SaveArchiveRecordRequest $request, MetricBook $book, SaveArchiveRecord $save): RedirectResponse
     {
         try {
-            $record = $save->inBook($request->validated(), $book->id);
+            $record = $save->inBook($request->command(), $book->id);
         } catch (DuplicateArchiveRecord $duplicate) {
             throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
@@ -54,7 +54,7 @@ class ArchiveRecordController extends Controller
     public function update(SaveArchiveRecordRequest $request, MetricBook $book, int $record, SaveArchiveRecord $save): RedirectResponse
     {
         try {
-            $savedRecord = $save->inBook($request->validated(), $book->id, $record);
+            $savedRecord = $save->inBook($request->command(), $book->id, $record);
         } catch (DuplicateArchiveRecord $duplicate) {
             throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {

@@ -36,7 +36,7 @@ class HouseholdController extends Controller
     public function store(SaveHouseholdRequest $request, RevisionMaterial $material, SaveArchiveRecord $save): RedirectResponse
     {
         try {
-            $record = $save->inMaterial($request->validated(), $material->id);
+            $record = $save->inMaterial($request->command(), $material->id);
         } catch (DuplicateArchiveRecord $duplicate) {
             throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {
@@ -59,7 +59,7 @@ class HouseholdController extends Controller
     public function update(SaveHouseholdRequest $request, RevisionMaterial $material, int $record, SaveArchiveRecord $save): RedirectResponse
     {
         try {
-            $savedRecord = $save->inMaterial($request->validated(), $material->id, $record);
+            $savedRecord = $save->inMaterial($request->command(), $material->id, $record);
         } catch (DuplicateArchiveRecord $duplicate) {
             throw ArchiveRecordDuplicateValidation::exception($duplicate);
         } catch (ValidationException|ModelNotFoundException $exception) {

@@ -4,13 +4,16 @@ namespace App\Actions;
 
 use App\Enums\DateEvent;
 use App\Enums\RecordKind;
+use App\Models\MetricBook;
 use App\Repositories\ArchiveRecordRepository;
+use App\Rules\ArchiveRecordValidator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 use stdClass;
 
+/** @phpstan-type ImportRecord array{type: string, transcription: string, translation: string, source: string, dates: list<array{type: string, date: string}>} */
 class ImportMetricBookRecords
 {
     private const RECORD_KINDS = [
@@ -28,12 +31,16 @@ class ImportMetricBookRecords
         'record' => DateEvent::Unspecified->value,
     ];
 
-    public function __construct(private SaveArchiveRecord $save, private ArchiveRecordRepository $repository) {}
+    public function __construct(
+        private SaveArchiveRecord $save,
+        private ArchiveRecordRepository $repository,
+        private ArchiveRecordValidator $validator,
+    ) {}
 
-    /** @return list<array{type: string, transcription: string, translation: string, source: string, dates: list<array{type: string, date: string}>}> */
-    public function preview(string $json): array
+    /** @return list<ImportRecord> */
+    public function preview(int $bookId, string $json): array
     {
-        $records = $this->readRecords($json);
+        [$records] = $this->readRecords($bookId, $json);
         $this->ensureNoDuplicates($records);
 
         return $records;
@@ -41,29 +48,14 @@ class ImportMetricBookRecords
 
     public function handle(int $bookId, string $json): int
     {
-        $records = $this->readRecords($json);
+        [$records, $commands] = $this->readRecords($bookId, $json);
 
-        return $this->repository->importIntoBook($bookId, function () use ($bookId, $records): int {
+        return $this->repository->importIntoBook($bookId, function (MetricBook $book) use ($records, $commands): int {
             $this->ensureNoDuplicates($records);
 
-            foreach ($records as $index => $record) {
+            foreach ($commands as $index => $command) {
                 try {
-                    $this->save->handle([
-                        'metric_book_id' => $bookId,
-                        'record_kind' => self::RECORD_KINDS[$record['type']],
-                        'texts' => [
-                            'transcription' => $record['transcription'],
-                            'translation' => $record['translation'],
-                        ],
-                        'citation' => $record['source'],
-                        // The batch already passed the duplicate check under the archive table lock.
-                        'confirm_duplicate' => true,
-                        'dates' => array_map(function (array $date): array {
-                            [$year, $month, $day] = array_map('intval', explode('-', $date['date']));
-
-                            return ['event' => self::DATE_EVENTS[$date['type']], 'year' => $year, 'month' => $month, 'day' => $day];
-                        }, $record['dates']),
-                    ]);
+                    $this->save->inLockedBook($command, $book);
                 } catch (DuplicateArchiveRecord) {
                     $this->duplicateRecord($index);
                 } catch (ValidationException $exception) {
@@ -75,8 +67,8 @@ class ImportMetricBookRecords
         });
     }
 
-    /** @return list<array{type: string, transcription: string, translation: string, source: string, dates: list<array{type: string, date: string}>}> */
-    private function readRecords(string $json): array
+    /** @return array{list<ImportRecord>, list<ArchiveRecordSaveCommand>} */
+    private function readRecords(int $bookId, string $json): array
     {
         try {
             $decoded = json_decode($json, flags: JSON_THROW_ON_ERROR);
@@ -98,7 +90,9 @@ class ImportMetricBookRecords
             }
         }
 
+        unset($decoded);
         $records = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        $commands = [];
         foreach ($records as $index => $record) {
             $allowedDates = match ($record['type'] ?? null) {
                 'birth' => ['birth', 'baptism', 'record'],
@@ -109,28 +103,45 @@ class ImportMetricBookRecords
             $validator = Validator::make(['record' => $record], [
                 'record' => ['required', 'array:type,transcription,translation,dates,source'],
                 'record.type' => ['required', Rule::in(array_keys(self::RECORD_KINDS))],
-                'record.transcription' => ['required', 'string', 'regex:/\S/u'],
-                'record.translation' => ['required', 'string', 'regex:/\S/u'],
-                'record.source' => ['required', 'string', 'regex:/\S/u'],
                 'record.dates' => ['present', 'array', 'list'],
                 'record.dates.*' => ['required', 'array:type,date'],
                 'record.dates.*.type' => ['required', Rule::in($allowedDates)],
-                'record.dates.*.date' => ['required', 'string', 'date_format:Y-m-d', 'regex:/^(?!0000)\d{4}-\d{2}-\d{2}$/'],
+                'record.dates.*.date' => ['required', 'string', 'regex:/^(?!0000)\d{4}-\d{2}-\d{2}\z/'],
             ], [
                 'required' => 'Поле :attribute абавязковае.',
                 'present' => 'Поле :attribute абавязковае.',
                 'array' => 'Поле :attribute мае няправільную структуру або лішнія палі.',
                 'string' => 'Поле :attribute павінна быць тэкстам.',
                 'in' => 'Недапушчальны тып у полі :attribute.',
-                'regex' => 'Няправільнае значэнне поля :attribute.',
-                'date_format' => 'Поле :attribute павінна быць сапраўднай датай YYYY-MM-DD.',
+                'regex' => 'Поле :attribute павінна быць сапраўднай датай YYYY-MM-DD.',
             ]);
             if ($validator->fails()) {
                 $this->invalidRecord($index, $validator->errors()->first());
             }
+
+            try {
+                $commands[] = $this->validator->command([
+                    'metric_book_id' => $bookId,
+                    'record_kind' => self::RECORD_KINDS[$record['type']],
+                    'texts' => [
+                        'transcription' => $record['transcription'] ?? null,
+                        'translation' => $record['translation'] ?? null,
+                    ],
+                    'citation' => $record['source'] ?? null,
+                    // The duplicate check runs for the whole batch under the archive table lock.
+                    'confirm_duplicate' => true,
+                    'dates' => array_map(function (array $date): array {
+                        [$year, $month, $day] = array_map('intval', explode('-', $date['date']));
+
+                        return ['event' => self::DATE_EVENTS[$date['type']], 'year' => $year, 'month' => $month, 'day' => $day];
+                    }, $record['dates']),
+                ], import: true);
+            } catch (ValidationException $exception) {
+                $this->invalidRecord($index, $exception->validator->errors()->first());
+            }
         }
 
-        return $records;
+        return [$records, $commands];
     }
 
     /** @param list<array{transcription: string, translation: string}> $records */

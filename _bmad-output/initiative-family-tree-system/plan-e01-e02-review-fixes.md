@@ -36,7 +36,7 @@
 
 [SaveArchiveRecord.php](../../app/Actions/SaveArchiveRecord.php#L128-L133) · [План слаёў](plan-dashboard-routes-repositories.md#L27-L28)
 
-### 5. Валідзіраваць і нармалізаваць каманду захавання адзін раз
+### 5. Валідзіраваць і нармалізаваць каманду захавання адзін раз (выканана)
 
 `SaveArchiveRecordRequest` і `SaveHouseholdRequest` правяраюць палі і даты, а `SaveArchiveRecord` паўтарае правілы і праверку `after`. Слаі таксама дублююць праверку існавання крыніцы. Абавязковасць і дапушчальныя тыпы крыніцы задаюцца ў некалькіх месцах.
 

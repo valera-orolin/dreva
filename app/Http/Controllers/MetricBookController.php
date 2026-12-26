@@ -20,7 +20,7 @@ class MetricBookController extends Controller
     public function previewImport(ImportMetricBookRecordsRequest $request, MetricBook $book, ImportMetricBookRecords $import): RedirectResponse
     {
         try {
-            $records = $import->preview($request->file('file')->getContent());
+            $records = $import->preview($book->id, $request->file('file')->getContent());
         } catch (ValidationException|ModelNotFoundException $exception) {
             throw $exception;
         } catch (Throwable $exception) {

@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\ArchiveRecord;
+use App\Models\MetricBook;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -64,14 +65,13 @@ class ArchiveRecordRepository
         }
     }
 
-    /** @param Closure(): int $import */
+    /** @param Closure(MetricBook): int $import */
     public function importIntoBook(int $bookId, Closure $import): int
     {
         return DB::transaction(function () use ($bookId, $import): int {
             DB::statement('LOCK TABLE archive_records IN SHARE ROW EXCLUSIVE MODE');
-            $this->books->find($bookId, lock: true);
 
-            return $import();
+            return $import($this->books->find($bookId, lock: true));
         });
     }
 

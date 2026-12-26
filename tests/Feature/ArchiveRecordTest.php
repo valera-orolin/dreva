@@ -51,6 +51,7 @@ test('saving requires a book metric kind and at least one nonblank text', functi
     $this->assertDatabaseEmpty('archive_records');
 })->with([
     'missing book' => [['metric_book_id' => null], 'metric_book_id'],
+    'second source' => [['revision_material_id' => 1], 'revision_material_id'],
     'missing kind' => [['record_kind' => null], 'record_kind'],
     'revision is not metric' => [['record_kind' => 'RevisionHousehold'], 'record_kind'],
     'blank variants' => [['texts' => ['transcription' => " \n ", 'translation' => '']], 'texts'],

@@ -2,31 +2,31 @@
 
 namespace App\Http\Requests;
 
-use App\Concerns\ArchiveRecordValidationRules;
-use App\Enums\RecordKind;
-use App\Repositories\MetricBookRepository;
-use App\Rules\RepositoryExists;
-use Illuminate\Validation\Rule;
+use App\Actions\ArchiveRecordSaveCommand;
+use App\Rules\ArchiveRecordValidator;
 use Illuminate\Validation\Validator;
 
 class SaveArchiveRecordRequest extends ArchiveRecordMutationRequest
 {
-    use ArchiveRecordValidationRules;
-
-    /** @return array<string, array<mixed>> */
-    public function rules(MetricBookRepository $repository): array
+    protected function validator(ArchiveRecordValidator $archiveValidator): Validator
     {
-        return [
-            'save_and_continue' => ['sometimes', 'boolean'],
-            'metric_book_id' => ['bail', 'required', 'integer', new RepositoryExists($repository->exists(...))],
-            'record_kind' => ['required', Rule::in([RecordKind::BirthBaptism->value, RecordKind::Marriage->value, RecordKind::DeathBurial->value])],
-            ...$this->archiveRecordRules(false),
-        ];
+        $materialId = $this->defaultMaterialId();
+
+        return $archiveValidator->make(
+            $this->validationData(),
+            household: $materialId !== null,
+            defaultMaterialId: $materialId,
+            extraRules: ['save_and_continue' => ['sometimes', 'boolean']],
+        );
     }
 
-    /** @return array<callable(Validator): void> */
-    public function after(): array
+    public function command(): ArchiveRecordSaveCommand
     {
-        return [fn (Validator $validator) => $this->validateArchiveRecordFields($validator)];
+        return ArchiveRecordSaveCommand::fromValidated($this->validated());
+    }
+
+    protected function defaultMaterialId(): ?int
+    {
+        return null;
     }
 }

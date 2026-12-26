@@ -56,7 +56,7 @@ test('verified users import all record kinds with unchanged texts sources and hi
     expect($records[3]->dates)->toEqual([]);
 });
 
-test('importing multiple records searches archive texts in one batch', function () {
+test('importing multiple records searches archive texts in one batch and reuses the locked book', function () {
     $book = MetricBook::factory()->create();
     $this->actingAs(User::factory()->create());
 
@@ -70,8 +70,11 @@ test('importing multiple records searches archive texts in one batch', function 
         DB::disableQueryLog();
     }
 
-    $duplicateQueries = array_filter(array_column($queries, 'query'), fn (string $query): bool => str_contains($query, '"archive_records"') && str_contains($query, "->>'transcription'"));
+    $statements = array_column($queries, 'query');
+    $duplicateQueries = array_filter($statements, fn (string $query): bool => str_contains($query, '"archive_records"') && str_contains($query, "->>'transcription'"));
+    $bookQueries = array_filter($statements, fn (string $query): bool => str_contains($query, 'from "metric_books"'));
     expect($duplicateQueries)->toHaveCount(1);
+    expect($bookQueries)->toHaveCount(2);
     $this->assertDatabaseCount('archive_records', 2);
 });
 
@@ -122,6 +125,22 @@ test('invalid records reject the entire file', function (array $invalid) {
     'incomplete date' => [array_replace(metricJsonRecord('2'), ['dates' => [['type' => 'death', 'date' => '1803-02']]])],
     'missing source' => [array_diff_key(metricJsonRecord('2'), ['source' => true])],
     'unexpected date field' => [array_replace(metricJsonRecord('2'), ['dates' => [['type' => 'death', 'date' => '1803-01-01', 'extra' => true]]])],
+]);
+
+test('invalid date messages identify the field in the import JSON', function (string $date) {
+    $book = MetricBook::factory()->create();
+    $invalid = metricJsonRecord('2');
+    $invalid['dates'][1]['date'] = $date;
+    $this->actingAs(User::factory()->create());
+
+    $this->post(route('archive.books.import', $book), ['file' => metricJsonUpload([metricJsonRecord(), $invalid])])
+        ->assertSessionHasErrors(['file' => 'Запіс №2: Поле record.dates.1.date павінна быць сапраўднай датай YYYY-MM-DD. Нічога не імпартавана.']);
+
+    $this->assertDatabaseEmpty('archive_records');
+})->with([
+    'month out of range' => '1803-13-01',
+    'day out of range' => '1803-01-32',
+    'impossible calendar date' => '1803-02-29',
 ]);
 
 test('malformed JSON and non-array roots cannot be imported', function (string $json) {

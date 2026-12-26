@@ -163,6 +163,39 @@ test('mutating a missing record returns 404 even with an invalid payload', funct
         ->assertNotFound();
 })->with('archive record mutations');
 
+test('moving an archive record checks the target source once', function (string $routeName, string $parentModel, string $parentKey, string $kind, string $table) {
+    $parent = $parentModel::factory()->create();
+    $target = $parentModel::factory()->create();
+    $record = ArchiveRecord::factory()->create([
+        'metric_book_id' => null,
+        $parentKey => $parent->id,
+        'record_kind' => $kind,
+        'citation' => 'Захаваны шыфр',
+    ]);
+    $this->actingAs(User::factory()->create());
+
+    $targetChecks = [];
+    DB::listen(function (QueryExecuted $query) use ($table, &$targetChecks): void {
+        if (str_starts_with($query->sql, 'select exists(') && str_contains($query->sql, 'from "'.$table.'"')) {
+            $targetChecks[] = $query->bindings;
+        }
+    });
+    $this->patch(route($routeName, [$parent, $record]), [
+        $parentKey => (string) $target->id,
+        'record_kind' => $kind,
+        'texts' => ['translation' => '  Новы тэкст  ', 'transcription' => '  '],
+    ])->assertSessionHasNoErrors();
+
+    expect($targetChecks)->toBe([[$target->id]]);
+    $record->refresh();
+    expect($record->{$parentKey})->toBe($target->id);
+    expect($record->texts)->toBe(['translation' => '  Новы тэкст  ']);
+    expect($record->citation)->toBe('Захаваны шыфр');
+})->with([
+    'metric act' => ['archive.records.update', MetricBook::class, 'metric_book_id', 'Marriage', 'metric_books'],
+    'revision household' => ['archive.households.update', RevisionMaterial::class, 'revision_material_id', 'RevisionHousehold', 'revision_materials'],
+]);
+
 test('archive pages load their route resource once', function (string $model, string $routeName, int $queryCount) {
     $resource = $model::factory()->create();
     $this->actingAs(User::factory()->create());
