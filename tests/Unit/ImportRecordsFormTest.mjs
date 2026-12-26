@@ -1,90 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { File } from 'node:buffer';
 import test from 'node:test';
-import { runInNewContext } from 'node:vm';
-import { compileScript, parse } from '@vue/compiler-sfc';
-import ts from 'typescript';
-import * as vue from 'vue';
-
-const source = readFileSync(
-    new URL(
-        '../../resources/js/components/archive/ImportRecordsForm.vue',
-        import.meta.url,
-    ),
-    'utf8',
-);
-const { descriptor } = parse(source);
-const compiled = ts.transpileModule(
-    compileScript(descriptor, { id: 'import-records-form-test' }).content,
-    {
-        compilerOptions: {
-            module: ts.ModuleKind.CommonJS,
-            target: ts.ScriptTarget.ES2022,
-        },
-    },
-).outputText;
-const require = createRequire(import.meta.url);
-
-function mountForm() {
-    const requests = [];
-    const emitted = [];
-    const scope = vue.effectScope();
-    const module = { exports: {} };
-    runInNewContext(compiled, {
-        exports: module.exports,
-        require(name) {
-            if (name === 'vue') return vue;
-            if (name === '@inertiajs/vue3')
-                return {
-                    useForm(data) {
-                        return vue.reactive({
-                            ...data,
-                            processing: false,
-                            errors: {},
-                            submit(endpoint, options) {
-                                requests.push({
-                                    endpoint,
-                                    options,
-                                    file: this.file,
-                                });
-                            },
-                            reset() {
-                                this.file = null;
-                            },
-                            clearErrors() {
-                                this.errors = {};
-                            },
-                            setError(key, value) {
-                                this.errors[key] = value;
-                            },
-                        });
-                    },
-                };
-            if (name === '@/routes/archive/books')
-                return {
-                    importPreview: (id) => ({
-                        method: 'post',
-                        url: `/books/${id}/import/preview`,
-                    }),
-                    importMethod: (id) => ({
-                        method: 'post',
-                        url: `/books/${id}/import`,
-                    }),
-                    show: { url: (id) => `/books/${id}` },
-                };
-            if (name.startsWith('@/')) return {};
-            return require(name);
-        },
-    });
-    const bindings = scope.run(() =>
-        module.exports.default.setup(
-            { bookId: 7 },
-            { expose() {}, emit: (...args) => emitted.push(args) },
-        ),
-    );
-    return { ...bindings, requests, emitted, stop: () => scope.stop() };
-}
+import { mountArchiveForm } from './support/archiveForm.mjs';
+import { click, input } from './support/mountVue.mjs';
 
 const records = [
     {
@@ -96,73 +14,89 @@ const records = [
     },
 ];
 
-await test('file submission only previews and confirmation imports the same file', (t) => {
-    const view = mountForm();
+const previewUrl = '/archive/books/7/import/preview';
+const importUrl = '/archive/books/7/import';
+const previewLabel = 'Папярэдні прагляд';
+const importLabel = 'Дадаць усе запісы (1)';
+
+function mountForm(t) {
+    const view = mountArchiveForm('ImportRecordsForm', { bookId: 7 });
     t.after(view.stop);
-    view.submit();
+    return view;
+}
+
+function chooseFile(view, name) {
+    return input(
+        view.get('input', { id: 'records-json' }),
+        new File(['[]'], name),
+    );
+}
+
+async function previewFile(view, name = 'records.json') {
+    await chooseFile(view, name);
+    await click(view.button(previewLabel));
+    await view.requests.at(-1).succeed({ importPreview: records });
+}
+
+await test('file submission only previews and confirmation imports the same file', async (t) => {
+    const view = mountForm(t);
+    assert.equal(view.button(previewLabel).props.disabled, true);
+    await click(view.button(previewLabel));
     assert.equal(view.requests.length, 0);
-    const file = { name: 'records.json' };
-    view.selectFile({ target: { files: [file] } });
-    view.submit();
-    assert.equal(view.requests[0].endpoint.url, '/books/7/import/preview');
-    view.requests[0].options.onSuccess({ flash: { importPreview: records } });
-    assert.equal(view.preview.value.length, 1);
+
+    await previewFile(view);
+    assert.equal(view.requests[0].endpoint.url, previewUrl);
+    assert.match(view.get('ol').textContent, /Арыгінал/);
     assert.equal(view.emitted.length, 0);
     assert.equal(view.requests.length, 1);
 
-    view.submit();
-    assert.equal(view.requests[1].endpoint.url, '/books/7/import');
-    assert.equal(view.requests[1].file, view.requests[0].file);
-    view.requests[1].options.onSuccess({ flash: { importedRecords: 1 } });
+    await click(view.button(importLabel));
+    assert.equal(view.requests[1].endpoint.url, importUrl);
+    assert.equal(view.requests[1].payload.file, view.requests[0].payload.file);
+    await view.requests[1].succeed({ importedRecords: 1 });
     assert.deepEqual(view.emitted, [['saved', 1]]);
 });
 
-await test('cancelling the preview discards the file without an import request', (t) => {
-    const view = mountForm();
-    t.after(view.stop);
-    view.selectFile({ target: { files: [{ name: 'records.json' }] } });
-    view.submit();
-    view.requests[0].options.onSuccess({ flash: { importPreview: records } });
+await test('cancelling the preview discards the file without an import request', async (t) => {
+    const view = mountForm(t);
+    await previewFile(view);
 
-    view.cancel();
-    view.submit();
+    await click(view.button('Адмяніць'));
+    await click(view.button(previewLabel));
 
     assert.equal(view.requests.length, 1);
-    assert.equal(view.form.file, null);
-    assert.equal(view.preview.value, null);
+    assert.equal(view.button(previewLabel).props.disabled, true);
+    assert.equal(view.root.findAll('ol').length, 0);
     assert.deepEqual(view.emitted, [['cancel']]);
 });
 
-await test('a different file needs its own successful preview before confirmation', (t) => {
-    const view = mountForm();
-    t.after(view.stop);
-    view.selectFile({ target: { files: [{ name: 'first.json' }] } });
-    view.submit();
-    view.requests[0].options.onSuccess({ flash: { importPreview: records } });
+await test('a different file needs its own successful preview before confirmation', async (t) => {
+    const view = mountForm(t);
+    await previewFile(view, 'first.json');
+    await click(view.button(importLabel));
+    await view.requests[1].fail({ file: 'Файл не імпартаваны.' });
 
-    view.selectFile({ target: { files: [{ name: 'second.json' }] } });
-    view.submit();
+    await chooseFile(view, 'second.json');
+    await click(view.button(previewLabel));
 
-    assert.equal(view.preview.value, null);
-    assert.equal(view.requests[1].endpoint.url, '/books/7/import/preview');
-    assert.equal(view.requests[1].file.name, 'second.json');
+    assert.equal(view.root.findAll('ol').length, 0);
+    assert.equal(view.requests[2].endpoint.url, previewUrl);
+    assert.equal(view.requests[2].payload.file.name, 'second.json');
 });
 
-await test('failed confirmation requires another preview and pending requests block cancellation and submission', (t) => {
-    const view = mountForm();
-    t.after(view.stop);
-    view.selectFile({ target: { files: [{ name: 'records.json' }] } });
-    view.submit();
-    view.requests[0].options.onSuccess({ flash: { importPreview: records } });
-    view.submit();
-    view.requests[1].options.onError();
-    view.submit();
-    assert.equal(view.requests[2].endpoint.url, '/books/7/import/preview');
+await test('failed confirmation requires another preview and pending requests block cancellation and submission', async (t) => {
+    const view = mountForm(t);
+    await previewFile(view);
+    await click(view.button(importLabel));
+    await view.requests[1].fail({ file: 'Файл не імпартаваны.' });
+    await click(view.button(previewLabel));
+    assert.equal(view.requests[2].endpoint.url, previewUrl);
+    assert.equal(view.requests[2].payload.file.name, 'records.json');
 
-    view.form.processing = true;
-    view.submit();
-    view.cancel();
+    assert.equal(view.button('Праверка…').props.disabled, true);
+    assert.equal(view.button('Адмяніць').props.disabled, true);
+    await click(view.button('Праверка…'));
+    await click(view.button('Адмяніць'));
     assert.equal(view.requests.length, 3);
     assert.equal(view.emitted.length, 0);
-    assert.equal(view.form.file.name, 'records.json');
 });

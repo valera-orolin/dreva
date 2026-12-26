@@ -65,7 +65,7 @@ const sourceRoutes = {
     },
 } as const;
 
-function buildRecoveryLinks(submitted: SubmittedLocation | null) {
+export function buildRecoveryLinks(submitted: SubmittedLocation | null) {
     if (!submitted) return [];
 
     const routes = sourceRoutes[submitted.source];

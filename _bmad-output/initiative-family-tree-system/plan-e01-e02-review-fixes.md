@@ -54,7 +54,7 @@
 
 [RecordForm.vue](../../resources/js/components/archive/RecordForm.vue#L206-L215)
 
-### 7. Выкарыстоўваць агульны спосаб мантавання Vue-кампанентаў у тэстах
+### 7. Выкарыстоўваць агульны спосаб мантавання Vue-кампанентаў у тэстах (выканана)
 
 `ArchiveRecordFormTest`, `ImportRecordsFormTest` і `ParishSelectTest` паасобку кампілююць `<script setup>` у CommonJS і запускаюць яго праз `vm`. Прамы выклік `setup` правярае стан, але не сувязь шаблону з апрацоўшчыкамі.
 
