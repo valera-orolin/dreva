@@ -12,7 +12,7 @@ risk: high
 
 # Карыстальніца вядзе рэвізскія матэрыялы і двары населенага пункта
 
-Актуалізацыя 2026-12-06: ухвалены [план бягучага стану і цэласнасці](../../../plan-e02-current-state-and-integrity.md) замяняе ранейшыя патрабаванні версій, snapshots і гісторыі праўкаў. Актуальныя кантракты — A1 рэдакцыі 3 і крытэрыі ніжэй; статусы і датаваныя гістарычныя рашэнні захаваныя.
+Актуалізацыя 2026-12-06: ухвалены [план бягучага стану і цэласнасці](../changes/2026-12-06-current-state-and-integrity.md) замяняе ранейшыя патрабаванні версій, snapshots і гісторыі праўкаў. Актуальныя кантракты — A1 рэдакцыі 3 і крытэрыі ніжэй; статусы і датаваныя гістарычныя рашэнні захаваныя.
 
 
 ## Description
@@ -115,17 +115,17 @@ risk: high
 ## References
 
 - parent — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/epic-02-parish-archive.md (R1–R10, C1–C7, AC1–AC13)
-- flow — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#мінімальны-карыстальніцкі-паток
+- flow — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md#мінімальны-карыстальніцкі-паток
 - architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#захоўванне-і-даследчае-групаванне
 - architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#першапачатковы-тэкст-праўкі-і-збой
 - architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#тэкставая-архіўная-спасылка
 - architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#выдаленне-памылковага-запісу
 - architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#частковыя-даты-і-закрыты-доступ
 - architecture — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md#мінімальны-ўваход-будучага-разбору
-- examples — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэальныя-прыклады
-- answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#геаграфічныя-слоўнікі
-- answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md#рэвізскія-матэрыялы
-- dependency — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/tickets/story-карыстальніца-вядзе-метрычныя-кнігі-і-акты-парафіі.md (поўны метрычны паток і агульны механізм; after 1)
+- examples — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md#рэальныя-прыклады
+- answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md#геаграфічныя-слоўнікі
+- answers — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md#рэвізскія-матэрыялы
+- dependency — _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/tickets/story-02-01-metric-acts.md (поўны метрычны паток і агульны механізм; after 1)
 
 ## Notes
 

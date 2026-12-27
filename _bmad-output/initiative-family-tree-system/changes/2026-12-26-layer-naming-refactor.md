@@ -18,9 +18,9 @@ status: built
 
 ### Першы зрэз: прагляд метрычнай кнігі
 
-У [MetricBookController::show](../../app/Http/Controllers/MetricBookController.php#L52) зрабіць `ManageMetricBook $books` → `ManageMetricBook $manageMetricBook`; `$details` → `$metricBook`, `$records` → `$bookRecordsPage`. У сігнатуры перайменаваць `int $book` у `int $bookId` і выкарыстоўваць гэты аргумент у целе метаду. У маршруце захаваць `{book}` і метаданыя `archive_ids`. Правесці тое ж перайменаванне залежнасці ў `store`, `update`, `destroy`.
+У [MetricBookController::show](../../../app/Http/Controllers/MetricBookController.php#L52) зрабіць `ManageMetricBook $books` → `ManageMetricBook $manageMetricBook`; `$details` → `$metricBook`, `$records` → `$bookRecordsPage`. У сігнатуры перайменаваць `int $book` у `int $bookId` і выкарыстоўваць гэты аргумент у целе метаду. У маршруце захаваць `{book}` і метаданыя `archive_ids`. Правесці тое ж перайменаванне залежнасці ў `store`, `update`, `destroy`.
 
-У [ManageMetricBook](../../app/Actions/ManageMetricBook.php) перайменаваць залежнасці `$books` → `$metricBookRepository`, `$parishes` → `$parishRepository`. Мэтавы выгляд выклікаў:
+У [ManageMetricBook](../../../app/Actions/ManageMetricBook.php) перайменаваць залежнасці `$books` → `$metricBookRepository`, `$parishes` → `$parishRepository`. Мэтавы выгляд выклікаў:
 
 | Цяпер | Пасля |
 |---|---|
@@ -29,7 +29,7 @@ status: built
 | Action: `$books->books(...)` / `$books->parishes(...)` | `$manageMetricBook->listMetricBookOptions(...)` / `$manageMetricBook->listParishOptions(...)` |
 | Repository: `details` / `records` | `findWithParishAndRecordCounts` / `paginateBookRecords` |
 
-У [MetricBookRepository](../../app/Repositories/MetricBookRepository.php) не зліваць `find`, `withParish` і `details`: у іх розныя рэжымы загрузкі, а `find` яшчэ прымае `lock`. У `Inertia::optional(...)` абнавіць спасылкі на метады, але не выклікаць іх загадзя; ключы `'book'`, `'records'`, `'books'`, `'parishes'` пакінуць.
+У [MetricBookRepository](../../../app/Repositories/MetricBookRepository.php) не зліваць `find`, `withParish` і `details`: у іх розныя рэжымы загрузкі, а `find` яшчэ прымае `lock`. У `Inertia::optional(...)` абнавіць спасылкі на метады, але не выклікаць іх загадзя; ключы `'book'`, `'records'`, `'books'`, `'parishes'` пакінуць.
 
 ## 2. Прайсці астатнія сцэнарыі вертыкальнымі зрэзамі
 

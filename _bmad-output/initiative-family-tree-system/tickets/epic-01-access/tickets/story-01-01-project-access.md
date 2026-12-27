@@ -59,7 +59,7 @@ risk: medium
 ## References
 
 - parent — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/epic-01-access.md (Requirements R1; Constraints C1–C2; Done when).
-- decision — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md (Рашэнне карыстальніка; Адна гісторыя).
+- decision — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/decisions/access-decisions.md (Рашэнне карыстальніка; Адна гісторыя).
 
 ## Notes
 

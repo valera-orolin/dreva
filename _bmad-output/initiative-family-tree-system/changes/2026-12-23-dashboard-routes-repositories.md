@@ -4,12 +4,12 @@
 
 ## 1. Цалкам выдаліць `/dashboard`
 
-- Прыбраць маршрут `dashboard`, старонку `Dashboard.vue` і пункт навігацыі. У `AppHeader`, `AppSidebar` і `Welcome` прыбраць імпарты `dashboard()` і замяніць спасылкі, якія выконваюць ролю «Дадому», на `home`. Маршрут `/` і Fortify ўжо вядуць у архіў. [routes/web.php](../../routes/web.php#L14) · [config/fortify.php](../../config/fortify.php#L76)
-- Замяніць сцэнары доступу да Dashboard у `DashboardTest` праверкамі ўваходу праз `/` і адказу `404` на `/dashboard` для аўтарызаванага карыстальніка. У `AuthenticationTest` правяраць абарону рэальнага маршруту архіва. Перагенераваць Wayfinder і сабраць фронтэнд. [DashboardTest.php](../../tests/Feature/DashboardTest.php) · [AuthenticationTest.php](../../tests/Feature/Auth/AuthenticationTest.php#L63)
+- Прыбраць маршрут `dashboard`, старонку `Dashboard.vue` і пункт навігацыі. У `AppHeader`, `AppSidebar` і `Welcome` прыбраць імпарты `dashboard()` і замяніць спасылкі, якія выконваюць ролю «Дадому», на `home`. Маршрут `/` і Fortify ўжо вядуць у архіў. [routes/web.php](../../../routes/web.php#L14) · [config/fortify.php](../../../config/fortify.php#L76)
+- Замяніць сцэнары доступу да Dashboard у `DashboardTest` праверкамі ўваходу праз `/` і адказу `404` на `/dashboard` для аўтарызаванага карыстальніка. У `AuthenticationTest` правяраць абарону рэальнага маршруту архіва. Перагенераваць Wayfinder і сабраць фронтэнд. [DashboardTest.php](../../../tests/Feature/DashboardTest.php) · [AuthenticationTest.php](../../../tests/Feature/Auth/AuthenticationTest.php#L63)
 
 ## 2. Згарнуць CRUD-маршруты праз `Route::resource()->only(...)`
 
-Для `parishes` і агульнага `surnames` ужо выкарыстоўваецца `Route::resource()->only(...)`. Астатнія групы можна скараціць паводле табліцы. [routes/web.php](../../routes/web.php#L20)
+Для `parishes` і агульнага `surnames` ужо выкарыстоўваецца `Route::resource()->only(...)`. Астатнія групы можна скараціць паводле табліцы. [routes/web.php](../../../routes/web.php#L20)
 
 | Рэсурс | Дэкларацыя |
 |---|---|
@@ -28,9 +28,9 @@
 - **Action** трымае бізнес-правілы прыналежнасці, пацвярджэння дубля, пераносу і выдалення. Ён кіруе паслядоўнасцю імпарту і вызначае, якія аперацыі павінны адбыцца атамарна.
 - **Repository** выконвае запыты прыкладнога кода, уключаючы запіс, пошук, пагінацыю, загрузку сувязяў і блакіроўкі. Ён вяртае загружаныя вынікі. Транзакцыі і SQL-блакіроўкі выконваюцца ў слоі доступу да даных.
 
-Пачаць з вертыкальнага зрэзу `ArchiveRecordController` і `HouseholdController` → `SaveArchiveRecord` і `DeleteArchiveRecord` → рэпазіторый. Адразу перавесці на яго імпарт і праверыць атамарнасць пакета. Потым перанесці кнігі, рэвізіі, геаграфічныя слоўнікі, прозвішчы і доступ да БД з наладаў профілю. [SaveArchiveRecord.php](../../app/Actions/SaveArchiveRecord.php#L20) · [ImportMetricBookRecords.php](../../app/Actions/ImportMetricBookRecords.php#L44)
+Пачаць з вертыкальнага зрэзу `ArchiveRecordController` і `HouseholdController` → `SaveArchiveRecord` і `DeleteArchiveRecord` → рэпазіторый. Адразу перавесці на яго імпарт і праверыць атамарнасць пакета. Потым перанесці кнігі, рэвізіі, геаграфічныя слоўнікі, прозвішчы і доступ да БД з наладаў профілю. [SaveArchiveRecord.php](../../../app/Actions/SaveArchiveRecord.php#L20) · [ImportMetricBookRecords.php](../../../app/Actions/ImportMetricBookRecords.php#L44)
 
-Для архіўных рэсурсаў перадаваць у action ID, каб пошук мадэлі ішоў праз рэпазіторый. Запыты з праверак у Form Request таксама перанесці ў рэпазіторыі. Захаваць `404` для адсутнага або чужога рэсурсу і памылку валідацыі для няправільнага поля. Гэтую мяжу прымяніць да прыкладнога кода, уключаючы ўласныя Fortify actions. Штатныя запыты Laravel для сесій і аўтэнтыфікацыі застаюцца адказнасцю фрэймворку. [SaveMetricBookRequest.php](../../app/Http/Requests/SaveMetricBookRequest.php) · [SaveSurnameRequest.php](../../app/Http/Requests/SaveSurnameRequest.php)
+Для архіўных рэсурсаў перадаваць у action ID, каб пошук мадэлі ішоў праз рэпазіторый. Запыты з праверак у Form Request таксама перанесці ў рэпазіторыі. Захаваць `404` для адсутнага або чужога рэсурсу і памылку валідацыі для няправільнага поля. Гэтую мяжу прымяніць да прыкладнога кода, уключаючы ўласныя Fortify actions. Штатныя запыты Laravel для сесій і аўтэнтыфікацыі застаюцца адказнасцю фрэймворку. [SaveMetricBookRequest.php](../../../app/Http/Requests/SaveMetricBookRequest.php) · [SaveSurnameRequest.php](../../../app/Http/Requests/SaveSurnameRequest.php)
 
 ## Крытэрыі гатоўнасці
 

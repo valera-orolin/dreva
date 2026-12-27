@@ -3,7 +3,7 @@ type: "epic"
 title: "E04 — Нармалізацыя і падрыхтоўка згадак"
 parent: "initiative-family-tree-system"
 covers: ["R4"]
-sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/prd-family-tree-system/prd-family-tree-system.md"]
+sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md"]
 companions: []
 after: []
 refined: false
@@ -36,7 +36,7 @@ risk: "high"
 ## References
 
 - parent — _bmad-output/initiative-family-tree-system/initiative-family-tree-system.md (Requirements R4; Constraints C1–C10).
-- prd — _bmad-output/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E04 — Нармалізацыя і падрыхтоўка згадак; Этапы апрацоўкі; Мэты і паспяховасць).
+- prd — _bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E04 — Нармалізацыя і падрыхтоўка згадак; Этапы апрацоўкі; Мэты і паспяховасць).
 
 ## Notes
 

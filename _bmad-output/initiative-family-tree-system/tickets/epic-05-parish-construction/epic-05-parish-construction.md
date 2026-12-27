@@ -3,7 +3,7 @@ type: "epic"
 title: "E05 — Аўтаматычная пабудова ў парафіі"
 parent: "initiative-family-tree-system"
 covers: ["R5"]
-sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/prd-family-tree-system/prd-family-tree-system.md"]
+sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md"]
 companions: []
 after: []
 refined: false
@@ -37,7 +37,7 @@ risk: "high"
 ## References
 
 - parent — _bmad-output/initiative-family-tree-system/initiative-family-tree-system.md (Requirements R5; Constraints C1–C10).
-- prd — _bmad-output/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E05 — Аўтаматычная пабудова ў парафіі; Этапы апрацоўкі; Мэты і паспяховасць).
+- prd — _bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E05 — Аўтаматычная пабудова ў парафіі; Этапы апрацоўкі; Мэты і паспяховасць).
 
 ## Notes
 

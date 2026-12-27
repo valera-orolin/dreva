@@ -22,15 +22,15 @@ deferred:
       app/Actions/SaveArchiveRecord.php:56
     severity: medium
 context:
-  - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/tickets/story-карыстальніца-вядзе-рэвізскія-матэрыялы-і-двары-населенага-п.md
+  - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/tickets/story-02-02-revision-households.md
   - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/epic-02-parish-archive.md
   - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/arch-epic-parish-archive/a1-technical-contract.md
-  - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md
+  - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md
   - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/ux-epic-archive-navigation/EXPERIENCE.md
   - _bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/ux-epic-archive-navigation/mockups/archive-compact.html
 ---
 
-> Актуальнасць 2026-12-06: гэты дакумент захоўвае гістарычныя намеры і сведчанні свайго этапу, а не новыя патрабаванні да бягучай рэалізацыі. Патрабаванні snapshots, токенаў версій, гісторыі праўкаў, асобнай выпіскі, нумара рэвізіі і singular confession замененыя [планам бягучага стану і цэласнасці](../../../plan-e02-current-state-and-integrity.md) і A1 рэдакцыі 3. Цяпер ёсць толькі актуальны стан; `historical_number` — nullable неўнікальны нумар метрычнага акта, `household_number` — нумар двара, `confessions` — адзіны спіс канфесій. Ранейшыя вынікі праверак не пацвярджаюць новыя змены.
+> Актуальнасць 2026-12-06: гэты дакумент захоўвае гістарычныя намеры і сведчанні свайго этапу, а не новыя патрабаванні да бягучай рэалізацыі. Патрабаванні snapshots, токенаў версій, гісторыі праўкаў, асобнай выпіскі, нумара рэвізіі і singular confession замененыя [планам бягучага стану і цэласнасці](../changes/2026-12-06-current-state-and-integrity.md) і A1 рэдакцыі 3. Цяпер ёсць толькі актуальны стан; `historical_number` — nullable неўнікальны нумар метрычнага акта, `household_number` — нумар двара, `confessions` — адзіны спіс канфесій. Ранейшыя вынікі праверак не пацвярджаюць новыя змены.
 
 
 

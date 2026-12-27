@@ -10,9 +10,9 @@ headless: false
 
 ## Epic summary
 
-Правераны [эпік доступу](epic-01-access.md), яго Requirements R1, Constraints C1–C2 і ўсе тры крытэрыі Done when. Карыстальнік не назваў дадатковых рызык. Адзіная [гісторыя ўваходу](tickets/story-project-access.md), ref 1.1: status `built`, state `review`. `pending_tickets: []`; `built` паводле workflow азначае скончаную распрацоўку, але яшчэ не чалавечую прыёмку.
+Правераны [эпік доступу](epic-01-access.md), яго Requirements R1, Constraints C1–C2 і ўсе тры крытэрыі Done when. Карыстальнік не назваў дадатковых рызык. Адзіная [гісторыя ўваходу](tickets/story-01-01-project-access.md), ref 1.1: status `built`, state `review`. `pending_tickets: []`; `built` паводле workflow азначае скончаную распрацоўку, але яшчэ не чалавечую прыёмку.
 
-Інвентар: эпік, гісторыя, [план рэалізацыі](tickets/story-project-access-plan.md), [падрыхтоўка](e01-preparation-and-handoffs.md), tickets.toml і вынікі `tickets.py status/find` прачытаныя. Асобных run folders няма. `.memlog.md` змяшчае гісторыю прадуктовых удакладненняў, але поўных сесій распрацоўкі і сырых гістарычных вывадаў праверак у папцы няма; прычыны дзеянняў распрацоўшчыкаў з гэтага не выводзяцца. `.ai/rules` адсутнічае. Бацькоўская ініцыятыва і поўны PRD не патрабаваліся: R1 і крытэрыі цалкам пераказаныя ў эпіку.
+Інвентар: эпік, гісторыя, [план рэалізацыі](tickets/story-01-01-project-access-plan.md), [падрыхтоўка](decisions/access-decisions.md), tickets.toml і вынікі `tickets.py status/find` прачытаныя. Асобных run folders няма. `.memlog.md` змяшчае гісторыю прадуктовых удакладненняў, але поўных сесій распрацоўкі і сырых гістарычных вывадаў праверак у папцы няма; прычыны дзеянняў распрацоўшчыкаў з гэтага не выводзяцца. `.ai/rules` адсутнічае. Бацькоўская ініцыятыва і поўны PRD не патрабаваліся: R1 і крытэрыі цалкам пераказаныя ў эпіку.
 
 Дыяпазон плана: `bc9bfc49306c6337e9498d79b2eb1febdb15646c..9b318bde3f3bcb9793aa102dd13997e39af1d8c2`. Baseline пацверджаны як продак HEAD; верхняя мяжа выведзеная з HEAD і адзінага implementation commit `9b318bd` («restrict project access to existing accounts»). `git_evidence.py --range … --stories 1.1`: 1 commit, 0 merges, 9 файлаў, 146 дададзеных / 147 выдаленых радкоў, binary gaps няма. Пусты commit.stories не з'яўляецца прабелам: прыналежнасць задае дыяпазон.
 
@@ -27,7 +27,7 @@ headless: false
 - **Architecture delta — accept as-is.** Серверны кантроль рэгістрацыі застаўся ў Fortify: выдалены толькі feature і register-view callback. Dashboard захаваў `auth` і `verified`; новыя сэрвісы, мадэлі, ролі і залежнасці не з'явіліся. Крыніцы: commit `9b318bd`, [features](../../../../config/fortify.php), [provider](../../../../app/Providers/FortifyServiceProvider.php), [маршруты](../../../../routes/web.php). Граф залежнасцяў выведзены з імпартаў і выклікаў змененых файлаў, без асобнага graph tool.
 - **Duplication / pattern divergence — accept as-is.** Змены выкарыстоўваюць існыя Pest feature tests, User factory і Wayfinder. Паралельнага механізму аўтэнтыфікацыі няма. Крыніцы: [AuthenticationTest](../../../../tests/Feature/Auth/AuthenticationTest.php), [RegistrationTest](../../../../tests/Feature/Auth/RegistrationTest.php), [Login](../../../../resources/js/pages/auth/Login.vue). Правераныя ўсе змененыя файлы і непасрэдныя спажыўцы; поўны repo-wide clone analysis не праводзіўся.
 - **Size growth — accept as-is.** Найбольшы дадатак — план (103 радкі); production-файлы толькі скараціліся. Provider мае 86 радкоў, Login — 101; Welcome — 436, але эпік выдаліў з яго 7 радкоў. AuthenticationTest вырас на 24 да 101 радка. Аб'ём і структура не сведчаць пра новы god class. Крыніцы: git_evidence.py і фактычныя памеры названых файлаў у HEAD.
-- **Spec reconciliation — accept as-is.** Наяўны Dashboard адпавядае вузкаму крытэрыю «наяўная закрытая пачатковая старонка» з [гісторыі, Requirements 1](tickets/story-project-access.md#requirements). Ён яшчэ змяшчае placeholders; архіў і дрэвы свядома належаць наступным эпікам, а не з'яўляюцца незавершанасцю E01. Захаваны CreateNewUser не мае публічнага endpoint: [vendor route guard](../../../../vendor/laravel/fortify/routes/routes.php) рэгіструе GET/POST толькі пры ўключаным registration feature; актуальны route:list вярнуў `[]`.
+- **Spec reconciliation — accept as-is.** Наяўны Dashboard адпавядае вузкаму крытэрыю «наяўная закрытая пачатковая старонка» з [гісторыі, Requirements 1](tickets/story-01-01-project-access.md#requirements). Ён яшчэ змяшчае placeholders; архіў і дрэвы свядома належаць наступным эпікам, а не з'яўляюцца незавершанасцю E01. Захаваны CreateNewUser не мае публічнага endpoint: [vendor route guard](../../../../vendor/laravel/fortify/routes/routes.php) рэгіструе GET/POST толькі пры ўключаным registration feature; актуальны route:list вярнуў `[]`.
 
 ### Diff-scope review
 
@@ -44,7 +44,7 @@ docker compose exec -T laravel.test php artisan test --compact tests/Feature/Aut
 35 passed, 4 skipped, 118 assertions
 ```
 
-Пропускі датычацца раней адключанай 2FA; сцэнары доступу і адмовы рэгістрацыі не прапускаліся. Вынік узгадняецца з гістарычным вынікам [плана, Implementation Notes / Review Triage Log](tickets/story-project-access-plan.md#implementation-notes).
+Пропускі датычацца раней адключанай 2FA; сцэнары доступу і адмовы рэгістрацыі не прапускаліся. Вынік узгадняецца з гістарычным вынікам [плана, Implementation Notes / Review Triage Log](tickets/story-01-01-project-access-plan.md#implementation-notes).
 
 | Крытэрый | Першасная крыніца і вынік |
 | --- | --- |

@@ -10,7 +10,7 @@
 
 Выкарыстоўваць у імпарце вынік пакетнай праверкі, зробленай пад той самай блакіроўкай. Для ручнога захавання пакінуць адзінкавую праверку дубля.
 
-[ImportMetricBookRecords.php](../../app/Actions/ImportMetricBookRecords.php#L46-L52)
+[ImportMetricBookRecords.php](../../../app/Actions/ImportMetricBookRecords.php#L46-L52)
 
 ### 2. Задаваць тып параметра ў дэкларацыі маршруту (выканана)
 
@@ -18,7 +18,7 @@
 
 Яўна пазначаць у дэкларацыі маршруту, дзе перадаецца ID. Перадаваць ID у сцэнарыях, дзе action сам загружае мадэль.
 
-[AppServiceProvider.php](../../app/Providers/AppServiceProvider.php#L52-L57) · [План слаёў](plan-dashboard-routes-repositories.md#L33)
+[AppServiceProvider.php](../../../app/Providers/AppServiceProvider.php#L52-L57) · [План слаёў](2026-12-23-dashboard-routes-repositories.md#L33)
 
 ### 3. Перанесці класіфікацыю памылак PostgreSQL у слой даных (выканана)
 
@@ -26,7 +26,7 @@
 
 Распазнаваць парушаныя абмежаванні ў слоі даных і перадаваць у action тыпізаваны канфлікт. Action вызначае, што гэты канфлікт значыць для аперацыі.
 
-[SaveSurname.php](../../app/Actions/SaveSurname.php#L41-L45) · [ManageMetricBook.php](../../app/Actions/ManageMetricBook.php) · [ManageRevisionMaterial.php](../../app/Actions/ManageRevisionMaterial.php) · [План слаёў](plan-dashboard-routes-repositories.md#L27-L29)
+[SaveSurname.php](../../../app/Actions/SaveSurname.php#L41-L45) · [ManageMetricBook.php](../../../app/Actions/ManageMetricBook.php) · [ManageRevisionMaterial.php](../../../app/Actions/ManageRevisionMaterial.php) · [План слаёў](2026-12-23-dashboard-routes-repositories.md#L27-L29)
 
 ### 4. Перадаваць з action тыпізаваныя звесткі пра дубль (выканана)
 
@@ -34,7 +34,7 @@
 
 Перадаваць з action тыпізаваны канфлікт з ID запісу і крыніцы. Будаваць спасылку ў HTTP-слоі, а ў імпарце ператвараць канфлікт у паведамленне для адпаведнага радка.
 
-[SaveArchiveRecord.php](../../app/Actions/SaveArchiveRecord.php#L128-L133) · [План слаёў](plan-dashboard-routes-repositories.md#L27-L28)
+[SaveArchiveRecord.php](../../../app/Actions/SaveArchiveRecord.php#L128-L133) · [План слаёў](2026-12-23-dashboard-routes-repositories.md#L27-L28)
 
 ### 5. Валідзіраваць і нармалізаваць каманду захавання адзін раз (выканана)
 
@@ -42,7 +42,7 @@
 
 Выкарыстоўваць для формы і імпарту агульны валідатар, які будуе тыпізаваную нармалізаваную каманду. У action правяраць правілы, якія залежаць ад бягучага стану архіва.
 
-[SaveArchiveRecord.php](../../app/Actions/SaveArchiveRecord.php#L53-L63)
+[SaveArchiveRecord.php](../../../app/Actions/SaveArchiveRecord.php#L53-L63)
 
 ## P3
 
@@ -52,7 +52,7 @@
 
 Вылучыць адпраўку і аднаўленне ў composable, які прымае яўна зададзеную крыніцу (`metric` або `revision`). Засяродзіць там выбар маршруту, пабудову запыту і паводзіны «захаваць і працягнуць».
 
-[RecordForm.vue](../../resources/js/components/archive/RecordForm.vue#L206-L215)
+[RecordForm.vue](../../../resources/js/components/archive/RecordForm.vue#L206-L215)
 
 ### 7. Выкарыстоўваць агульны спосаб мантавання Vue-кампанентаў у тэстах (выканана)
 
@@ -60,4 +60,4 @@
 
 Правяраць чыстую логіку асобна. Для праверкі ўзаемадзеяння з шаблонам выкарыстоўваць агульны спосаб мантавання і запускаць дзеянні праз элементы формы, у тым ліку кнопку «захаваць і працягнуць».
 
-[ArchiveRecordFormTest.mjs](../../tests/Unit/ArchiveRecordFormTest.mjs#L17-L26) · [ImportRecordsFormTest.mjs](../../tests/Unit/ImportRecordsFormTest.mjs) · [ParishSelectTest.mjs](../../tests/Unit/ParishSelectTest.mjs)
+[ArchiveRecordFormTest.mjs](../../../tests/Unit/ArchiveRecordFormTest.mjs#L17-L26) · [ImportRecordsFormTest.mjs](../../../tests/Unit/ImportRecordsFormTest.mjs) · [ParishSelectTest.mjs](../../../tests/Unit/ParishSelectTest.mjs)

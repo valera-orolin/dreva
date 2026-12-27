@@ -3,8 +3,8 @@ type: "epic"
 title: "E01 — Доступ да даследчага праекта"
 parent: "initiative-family-tree-system"
 covers: ["R1"]
-sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md"]
-companions: ["_bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md"]
+sources: ["_bmad-output/initiative-family-tree-system/initiative-family-tree-system.md", "_bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/tickets/epic-01-access/decisions/access-decisions.md", "changes/"]
+companions: ["_bmad-output/initiative-family-tree-system/tickets/epic-01-access/decisions/access-decisions.md"]
 after: []
 refined: true
 status: done
@@ -12,6 +12,12 @@ risk: "medium"
 ---
 
 # E01 — Доступ да даследчага праекта
+
+## Храналогія
+
+- **2026-12-02** — [рашэнне пра ручное стварэнне ўліковых запісаў](decisions/access-decisions.md), рэалізацыя [гісторыі 1.1](tickets/story-01-01-project-access.md) паводле [плана](tickets/story-01-01-project-access-plan.md) і [рэтраспектыва прыёмкі](epic-01-access-retrospective.md).
+- **2026-12-04** — [афармленне ўваходу і пераход з галоўнай старонкі ў архіў](changes/2026-12-04-login-and-home.md).
+- **2026-12-23–26** — маршруты, праверка і найменні ў межах [агульных змен E01 і E02](../../initiative-family-tree-system.md#храналогія).
 
 ## Description
 
@@ -48,8 +54,8 @@ E01 забяспечвае INV-1 для ўсіх наступных эпікаў
 ## References
 
 - parent — _bmad-output/initiative-family-tree-system/initiative-family-tree-system.md (Requirements R1; Constraints C1–C10).
-- prd — _bmad-output/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E01 — Доступ да даследчага праекта; Этапы апрацоўкі; Мэты і паспяховасць).
-- preparation — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/e01-preparation-and-handoffs.md (ацэнка гатоўнасці і перадачы спецыялістам).
+- prd — _bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md (Карта эпікаў, E01 — Доступ да даследчага праекта; Этапы апрацоўкі; Мэты і паспяховасць).
+- preparation — _bmad-output/initiative-family-tree-system/tickets/epic-01-access/decisions/access-decisions.md (ацэнка гатоўнасці і перадачы спецыялістам).
 
 ## Notes
 

@@ -1,8 +1,8 @@
 ---
 type: "initiative"
 title: "Першая завершаная версія сістэмы сямейных дрэў"
-sources: ["_bmad-output/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md"]
-companions: ["_bmad-output/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/verification-and-ownership.md"]
+sources: ["_bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md", "analysis-family-tree-system/analysis-family-tree-system.md", "changes/"]
+companions: ["_bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md", "_bmad-output/initiative-family-tree-system/verification/verification-and-ownership.md"]
 after: []
 risk: "high"
 status: in-progress
@@ -10,8 +10,21 @@ status: in-progress
 
 # Першая завершаная версія сістэмы сямейных дрэў
 
-Актуалізацыя 2026-12-06: ухвалены [план бягучага стану і цэласнасці](plan-e02-current-state-and-integrity.md) замяняе ранейшыя патрабаванні версій, snapshots і гісторыі праўкаў. Актуальныя кантракты — A1 рэдакцыі 3 і крытэрыі ніжэй; статусы і датаваныя гістарычныя рашэнні захаваныя.
+## Дакументы і эпікі
 
+- [Аналіз першай версіі](analysis-family-tree-system/analysis-family-tree-system.md), [пачатковы план апрацоўкі](analysis-family-tree-system/primary-processing-project-plan.md) і [PRD](prd-family-tree-system/prd-family-tree-system.md).
+- [Скразныя праверкі і адказнасць эпікаў](verification/verification-and-ownership.md).
+- [E01 — Доступ](tickets/epic-01-access/epic-01-access.md) і [E02 — Архіў парафій](tickets/epic-02-parish-archive/epic-02-parish-archive.md).
+- [E03 — Вылучэнне звестак](tickets/epic-03-record-extraction/epic-03-record-extraction.md), [E04 — Падрыхтоўка згадак](tickets/epic-04-mention-preparation/epic-04-mention-preparation.md), [E05 — Пабудова ў парафіі](tickets/epic-05-parish-construction/epic-05-parish-construction.md) і [E06 — Прагляд дрэў](tickets/epic-06-tree-exploration/epic-06-tree-exploration.md).
+- [Правілы размяшчэння дакументацыі](../../_bmad/custom/knowledge/documentation-layout.md).
+
+## Храналогія
+
+- **2026-12-01** — падрыхтаваныя аналіз і PRD, узгодненая карта эпікаў.
+- **2026-12-02** — створанае дрэва ініцыятывы, пачалася праца над E01 і падрыхтоўка E02. Дапрацоўкі кожнага эпіка пералічаныя ў яго храналогіі.
+- **2026-12-23** — [выдаленне Dashboard, спрашчэнне маршрутаў і выдзяленне рэпазіторыяў](changes/2026-12-23-dashboard-routes-repositories.md).
+- **2026-12-25** — першы каміт па [выпраўленнях з агляду E01 і E02](changes/2026-12-25-e01-e02-review-fixes.md). Астатнія выпраўленні трапілі ў каміты 25–26 снежня.
+- **2026-12-26** — [удакладненне назваў у слаях E01 і E02](changes/2026-12-26-layer-naming-refactor.md).
 
 ## Description
 
@@ -63,10 +76,10 @@ status: in-progress
 
 ## References
 
-- prd — _bmad-output/prd-family-tree-system/prd-family-tree-system.md (усе раздзелы; Requirements адлюстроўвае Карту эпікаў; Constraints — Абавязковыя ўласцівасці).
-- verification — _bmad-output/initiative-family-tree-system/verification-and-ownership.md (уласнікі OKR, сцэнары, адкладзеныя рашэнні).
+- prd — _bmad-output/initiative-family-tree-system/prd-family-tree-system/prd-family-tree-system.md (усе раздзелы; Requirements адлюстроўвае Карту эпікаў; Constraints — Абавязковыя ўласцівасці).
+- verification — _bmad-output/initiative-family-tree-system/verification/verification-and-ownership.md (уласнікі OKR, сцэнары, адкладзеныя рашэнні).
 
-- e02-answers — [удакладненні і прыклады E02](tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md) (пазнейшыя рашэнні карыстальніцы, якія ўдакладняюць архіўны ўваход адносна PRD v1.4.0).
+- e02-answers — [удакладненні і прыклады E02](tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md) (пазнейшыя рашэнні карыстальніцы, якія ўдакладняюць архіўны ўваход адносна PRD v1.4.0).
 
 ## Notes
 
@@ -74,7 +87,7 @@ status: in-progress
 - Decision: E01 — паводле адказу карыстальніка ўліковы запіс ствараецца ўручную праз БД; функцыянал яго стварэння ў сістэме не патрэбны. Адкрытае пытанне закрытае; рашэнне захоўваецца ў эпіку доступу і яго падрыхтоўцы.
 - Parked: PRD OQ-1, OQ-4, OQ-5, OQ-6 пра якасць, перанос, прадметныя правілы і кантракты ўдакладняюцца ў эпіках-уласніках; гэта не перашкода афармленню карты.
 - Parked: агульных ux-system і arch-spine пакуль няма; патрэбу ў іх удакладняем перад адпаведнымі рэалізацыямі. Агульныя тэхнічныя рашэнні павінны атрымаць адзіны дом; адсутнасць гэтых дакументаў сама па сабе не з’яўляецца перашкодай для падзелу E01.
-- Decision: 2026-12-02 — паводле даручэння карыстальніка прынятая рэтраспектыва E01 без перашкод; эпік доступу і яго адзіная гісторыя закрытыя як done. Пачатая толькі [падрыхтоўка E02 — Арганізаваны архіў парафій](tickets/epic-02-parish-archive/e02-preparation-and-handoffs.md); да ўдакладнення патрабаванняў, UX і кантрактаў ён застаецца refined: false без гісторый. E03–E06 не дэталізуюцца.
+- Decision: 2026-12-02 — паводле даручэння карыстальніка прынятая рэтраспектыва E01 без перашкод; эпік доступу і яго адзіная гісторыя закрытыя як done. Пачатая толькі [падрыхтоўка E02 — Арганізаваны архіў парафій](tickets/epic-02-parish-archive/decisions/archive-decisions-and-examples.md); да ўдакладнення патрабаванняў, UX і кантрактаў ён застаецца refined: false без гісторый. E03–E06 не дэталізуюцца.
 
 - Decision: 2026-12-02 — пры кансалідацыі E02 R2, залежныя згадкі архіўных падстаў у R6 і захаванасць C5/OKR-3 узгодненыя з адказамі карыстальніцы. Зыходны PRD v1.4.0 захоўваецца як ранейшая крыніца; для ўдакладненага аб’ёму E02 дзейнічаюць пазнейшыя рашэнні і патрабаванні эпіка. Замена выяў на рэквізіты/спасылкі ў тонкім E06 і індэксе — толькі сінхранізацыя залежнасці, без новых патрабаванняў або гісторый наступных эпікаў.
 

@@ -4,6 +4,7 @@ match = "bmad-agent-*"
 surface = "agent"
 [rules.agent]
 persistent_facts = [
+  "Before creating, moving, or renaming BMad documentation, read and follow _bmad/custom/knowledge/documentation-layout.md.",
   "Use the smallest sufficient process for one developer, based on uncertainty, complexity and impact. There is no required tour through roles. Clear changes go directly to implementation; use PM only for unresolved product scope, UX only for unresolved interaction or accessibility decisions, and the architect only for unresolved technical contracts, security or irreversible design choices. Ask a bounded question and reuse the answer.",
   "Keep one authoritative home per requirement or decision. Link existing tickets, contracts and evidence instead of copying them into new deliverables. Do not create a PRD, UX document, architecture document or retrospective merely to complete a process. Preserve required plan and ticket fields and acceptance criteria.",
   "Reuse material already read in this session while it remains current. Read additional context only for a dependency, changed source, contradiction or unanswered question. Honor explicit workflow reads and disk checks required for approval or resumption. Repeat tests or review only after relevant changes, failures, stale evidence or a newly identified risk; name the reason.",
@@ -16,6 +17,7 @@ match = ["bmad-build*", "bmad-code-review", "bmad-review", "bmad-facilitate", "b
 surface = "workflow"
 [rules.workflow]
 persistent_facts = [
+  "Before creating, moving, or renaming BMad documentation, read and follow _bmad/custom/knowledge/documentation-layout.md.",
   "Use the smallest sufficient process for one developer. Bring in PM, UX or the architect only for a named unresolved question in their domain. Reuse existing decisions and link authoritative requirements instead of producing duplicate documents. Keep mandatory plan and ticket fields, acceptance criteria, meaningful regression tests, affected test runs, required repository checks and security verification of affected boundaries.",
   "Reuse already-read current context. Load additional material only for a dependency, changed source, contradiction or unanswered question. Explicit workflow reads and approval/resumption disk checks still apply. Repeat checks or review only for relevant changes, failures, stale evidence or a new risk, and state the reason. A successful review is allowed to find zero issues."
 ]
